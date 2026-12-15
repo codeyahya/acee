@@ -55,7 +55,9 @@
   background: transparent;
 }
 
-html, body, #root {
+html,
+body,
+#root {
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -64,13 +66,13 @@ html, body, #root {
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
   font-size: 14px;
 
-  --prPink: #ff69b4;
+  --prPink: #e83e8c;
 }
 
 .app-layout {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   color: var(--foreground, #cccccc);
@@ -130,7 +132,7 @@ html, body, #root {
   border: 1px solid #383838;
   border-radius: 5px;
   background: #202020;
-  box-shadow: rgba(0,0,0, .1) 0px 8px 24px;
+  box-shadow: rgba(0, 0, 0, .1) 0px 8px 24px;
 }
 
 .menu-entry {
@@ -234,7 +236,14 @@ html, body, #root {
   background: var(--panel, #252526);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+
+  [role="tree"] {
+    overflow-y: hidden;
+
+    &:hover {
+      overflow-y: scroll;
+    }
+  }
 }
 
 .sidebar-resizer {
@@ -252,14 +261,15 @@ html, body, #root {
   top: 0;
   bottom: 0;
   left: -2px;
-  width: 4px;
+  width: 2px;
   content: '';
-  background: transparent;
+  background: color-mix(in srgb, var(--foreground) 8%, var(--surface));
 }
 
 .sidebar-resizer:hover::before,
 .sidebar-resizer:focus-visible::before {
-  background: var(--accent, #007acc);
+  width: 3px;
+  background: var(--prPink, #007acc);
 }
 
 .sidebar-resizer:focus-visible {
@@ -305,23 +315,28 @@ html, body, #root {
 }
 
 @keyframes opening-spinner-rotation {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .opening-spinner { animation-duration: 1.8s; }
+  .opening-spinner {
+    animation-duration: 1.8s;
+  }
 }
 
 .tab-bar {
   display: flex;
-  flex: 0 0 34px;
+  /* flex: 0 0 34px; */
   align-items: center;
   min-width: 0;
-  height: 34px;
+  /* height: 34px; */
   border-bottom: 1px solid #333;
   background: var(--panel, #333333);
   overflow-x: auto;
   padding: 0 8px 0 0;
+  scrollbar-gutter: stable;
 }
 
 .tab {
@@ -335,7 +350,7 @@ html, body, #root {
   border: 1px solid transparent;
   border-bottom: none;
   margin-right: 0;
-  background: var(--panel, #2d2d2d);
+  background: var(--panel, #bc8282);
   color: var(--foreground, #cccccc);
   cursor: pointer;
   overflow: hidden;
@@ -364,11 +379,12 @@ html, body, #root {
 }
 
 .app-layout .tab:not(.active) {
-  border-top: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent) !important;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important;
+  border-right: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important;
 }
 
 .app-layout .tab:last-child {
-  border-right: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent) !important;
+  border-right: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important;
 }
 
 .app-layout .tab.active {
@@ -516,13 +532,12 @@ html, body, #root {
   left: 0;
   height: 1px;
   content: '';
-  background: transparent;
+  background: color-mix(in srgb, var(--foreground) 8%, var(--surface));
 }
 
 .terminal-resizer:hover::before,
 .terminal-resizer:focus-visible::before {
   height: 2px;
-  background: var(--accent, #007acc);
 }
 
 .terminal-resizer:focus-visible {
@@ -558,8 +573,13 @@ html, body, #root {
   margin: 0;
 }
 
-.terminal-line.stdout { color: #cccccc; }
-.terminal-line.stderr { color: #ff5555; }
+.terminal-line.stdout {
+  color: #cccccc;
+}
+
+.terminal-line.stderr {
+  color: #ff5555;
+}
 
 .status-bar {
   height: 24px;
@@ -623,7 +643,7 @@ html, body, #root {
   border: 1px solid #3a3a3a;
   border-radius: 6px;
   background: #1b1b1b;
-  box-shadow: rgba(0,0,0, .1) 0px 8px 24px;
+  box-shadow: rgba(0, 0, 0, .1) 0px 8px 24px;
 }
 
 .help-dialog h2 {
@@ -698,9 +718,10 @@ html, body, #root {
 }
 
 .btn.primary {
-  background: color-mix(in srgb, var(--prPink) 18%, transparent);
-  border-color: color-mix(in srgb, var(--prPink) 50%, transparent);
+  background: color-mix(in srgb, var(--prPink) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--prPink) 55%, var(--surface));
   color: var(--prPink);
+  font-weight: 600;
   padding: 8px 12px !important;
 }
 
@@ -709,8 +730,8 @@ button {
 }
 
 .btn.primary:hover {
-  background: color-mix(in srgb, var(--prPink) 30%, transparent);
-  border-color: color-mix(in srgb, var(--prPink) 70%, transparent);
+  background: color-mix(in srgb, var(--prPink) 23%, var(--surface));
+  border-color: color-mix(in srgb, var(--prPink) 72%, var(--surface));
 }
 
 .settings-panel {
@@ -856,14 +877,14 @@ button {
   min-width: 220px;
   padding: 5px;
   background: #252526;
-  box-shadow: rgba(0,0,0, .1) 0px 8px 24px;
+  box-shadow: rgba(0, 0, 0, .1) 0px 8px 24px;
   color: #ddd;
 }
 
-.explorer-context-menu-group + .explorer-context-menu-group {
+.explorer-context-menu-group+.explorer-context-menu-group {
   margin-top: 4px;
   padding-top: 4px;
-  border-top: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--prPink) 10%, var(--panel));
 }
 
 .explorer-context-menu button {
@@ -1007,11 +1028,12 @@ button {
   align-items: center;
   padding: 7px 10px;
   border: 0;
-  border-radius: 3px;
+  border-radius: 5px !important;
   background: transparent;
   color: var(--foreground);
   cursor: pointer;
   text-align: left;
+  font-family: "JetBrains Mono NFM", Consolas, monospace;
 }
 
 .file-search-result:hover,
@@ -1073,7 +1095,7 @@ button {
   margin: auto;
   padding: 24px;
   gap: 18px;
-  box-shadow: rgba(0,0,0, .1) 0px 8px 24px;
+  box-shadow: rgba(0, 0, 0, .1) 0px 8px 24px;
 }
 
 .settings-header,
@@ -1118,7 +1140,7 @@ button {
   flex-direction: column;
   background: #1e1e1e;
   /* box-shadow: rgba(0,0,0, .1) 0px 8px 24px; */
-  border-radius: 20px;
+  border-radius: 20px !important;
 }
 
 .customize-header {
@@ -1232,7 +1254,15 @@ button {
 *:not(.monaco-editor):not(.monaco-editor *),
 *:not(.monaco-editor):not(.monaco-editor *)::before,
 *:not(.monaco-editor):not(.monaco-editor *)::after {
-  border: 0 !important;
+  /* border: 0 !important; */
+}
+
+.explorer-context-menu .explorer-context-menu-group+.explorer-context-menu-group {
+  border-top: 1px solid color-mix(in srgb, var(--prPink) 24%, var(--panel)) !important;
+}
+
+.terminal-panel {
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 18%, var(--surface)) !important;
 }
 
 .editor-container .monaco-editor {
@@ -1331,7 +1361,7 @@ button {
 
 .sidebar-resizer:hover::before,
 .sidebar-resizer:focus-visible::before {
-  background: var(--accent);
+  /* background: var(--accent); */
 }
 
 .welcome-screen h1,
@@ -1370,14 +1400,15 @@ button {
 }
 
 .btn.primary {
-  background: color-mix(in srgb, var(--prPink) 18%, transparent);
-  border-color: color-mix(in srgb, var(--prPink) 50%, transparent);
+  background: color-mix(in srgb, var(--prPink) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--prPink) 55%, var(--surface));
   color: var(--prPink);
+  font-weight: 600;
 }
 
 .btn.primary:hover {
-  background: color-mix(in srgb, var(--prPink) 30%, transparent);
-  border-color: color-mix(in srgb, var(--prPink) 70%, transparent);
+  background: color-mix(in srgb, var(--prPink) 23%, var(--surface));
+  border-color: color-mix(in srgb, var(--prPink) 72%, var(--surface));
 }
 
 .file-search-open {
@@ -1424,7 +1455,7 @@ button {
 }
 
 .explorer-node.selected {
-  background: rgba(255, 105, 180, 0.2);
+  background: color-mix(in srgb, var(--prPink) 18%, var(--surface));
   color: var(--foreground);
   color: var(--prPink);
 }
@@ -1496,12 +1527,104 @@ button {
   background: var(--hover);
 }
 
+.image-viewer {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.image-viewer-toolbar {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--panel);
+  color: var(--foreground);
+}
+
+.image-viewer-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-viewer-dimensions,
+.image-viewer-zoom {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.image-viewer-zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.image-viewer-zoom button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.image-viewer-zoom button:hover {
+  background: var(--hover);
+}
+
+.image-viewer-viewport {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  background-color: var(--surface);
+  background-image: linear-gradient(45deg, color-mix(in srgb, var(--foreground) 6%, var(--surface)) 25%, transparent 25%), linear-gradient(-45deg, color-mix(in srgb, var(--foreground) 6%, var(--surface)) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, color-mix(in srgb, var(--foreground) 6%, var(--surface)) 75%), linear-gradient(-45deg, transparent 75%, color-mix(in srgb, var(--foreground) 6%, var(--surface)) 75%);
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-size: 16px 16px;
+}
+
+.image-viewer-viewport.zoomed {
+  align-items: flex-start;
+  justify-content: flex-start;
+  cursor: grab;
+}
+
+.image-viewer-viewport.zoomed:active {
+  cursor: grabbing;
+}
+
+.image-viewer-viewport img {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+  user-select: none;
+}
+
+.image-viewer-message {
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
 .menu-dropdown,
 .dialog-backdrop,
 .help-dialog,
 .explorer-context-menu,
 .settings-panel,
-.customize-backdrop,
 .customize-window {
   border-radius: 10px;
 }
@@ -1513,4 +1636,10 @@ button {
 
 button:not([role="treeitem"]) {
   border-radius: 10px;
+}
+
+:is(button, input, select, textarea, [role="treeitem"], [tabindex]):focus-visible {
+  outline: 1px solid var(--prPink, #e83e8c) !important;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--prPink, #e83e8c) !important;
 }

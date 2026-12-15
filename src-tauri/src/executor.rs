@@ -614,6 +614,13 @@ fn command_for_language(
             configured("javac", "javac"),
             configured("java", "java")
         )),
+        "csharp" => Some(format!("{} run --file {{file}}", configured("dotnet", "dotnet"))),
+        "kotlin" => Some(format!(
+            "{} {{file}} -include-runtime -d {{out}}.jar && {} -jar {{out}}.jar",
+            configured("kotlinc", "kotlinc"),
+            configured("java", "java")
+        )),
+        "swift" => Some(format!("{} {{file}}", configured("swift", "swift"))),
         "shellscript" => Some(format!("{} {{file}}", configured("bash", "bash"))),
         "powershell" => Some(format!(
             "{} -File {{file}}",

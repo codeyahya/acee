@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <CustomAction
+      Id="AceRegisterIntegrations"
+      FileKey="Path"
+      ExeCommand="--ace-register-integrations"
+      Execute="deferred"
+      Return="ignore"
+      Impersonate="yes" />
+    <CustomAction
+      Id="AceUninstallCleanup"
+      FileKey="Path"
+      ExeCommand="--ace-uninstall-cleanup"
+      Execute="deferred"
+      Return="ignore"
+      Impersonate="yes" />
+    <InstallExecuteSequence>
+      <Custom Action="AceRegisterIntegrations" After="InstallFiles">NOT Installed</Custom>
+      <Custom Action="AceUninstallCleanup" Before="RemoveFiles">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>

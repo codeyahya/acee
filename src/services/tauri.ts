@@ -15,6 +15,10 @@ export async function getLaunchPaths(): Promise<string[]> {
   return invoke<string[]>('get_launch_paths');
 }
 
+export async function takePendingLaunchPaths(): Promise<string[]> {
+  return invoke<string[]>('take_pending_launch_paths');
+}
+
 export async function openDialog(opts?: { multiSelect?: boolean; directory?: boolean }): Promise<string[]> {
   return invoke<string[]>('open_dialog', opts ?? {});
 }
@@ -53,6 +57,10 @@ export async function pathIsDirectory(path: string): Promise<boolean> {
 
 export async function readFile(path: string): Promise<{ content: string }> {
   return invoke<{ content: string }>('read_file', { path });
+}
+
+export async function readImageData(path: string): Promise<string> {
+  return invoke<string>('read_image_data', { path });
 }
 
 export async function writeFile(path: string, content: string): Promise<void> {

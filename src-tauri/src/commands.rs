@@ -29,6 +29,32 @@ pub struct AppState {
 
 pub struct AppProcesses(pub std::sync::Arc<tokio::sync::Mutex<ActiveProcesses>>);
 
+#[derive(Default)]
+pub struct PendingLaunchState {
+    pub by_window: std::collections::HashMap<String, Vec<String>>,
+    pub incoming_paths: Vec<String>,
+    pub app_ready: bool,
+    pub dispatch_scheduled: bool,
+    pub generation: u64,
+}
+
+#[derive(Default)]
+pub struct PendingLaunchPaths(pub std::sync::Mutex<PendingLaunchState>);
+
+#[tauri::command]
+pub fn take_pending_launch_paths(
+    window: tauri::WebviewWindow,
+    state: State<'_, PendingLaunchPaths>,
+) -> Vec<String> {
+    state
+        .0
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .by_window
+        .remove(window.label())
+        .unwrap_or_default()
+}
+
 impl AppProcesses {
     pub fn new() -> Self {
         Self(std::sync::Arc::new(tokio::sync::Mutex::new(
@@ -138,6 +164,24 @@ pub async fn path_is_directory(path: String) -> Result<bool, String> {
 #[tauri::command]
 pub async fn read_file(path: String) -> Result<serde_json::Value, String> {
     read_file_content(&path)
+}
+
+#[tauri::command]
+pub async fn read_image_data(path: String) -> Result<String, String> {
+    let bytes = std::fs::read(&path)
+        .map_err(|error| format!("Could not read image {path}: {error}"))?;
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut encoded = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let first = chunk[0] as usize;
+        let second = chunk.get(1).copied().unwrap_or(0) as usize;
+        let third = chunk.get(2).copied().unwrap_or(0) as usize;
+        encoded.push(ALPHABET[first >> 2] as char);
+        encoded.push(ALPHABET[((first & 0x03) << 4) | (second >> 4)] as char);
+        encoded.push(if chunk.len() > 1 { ALPHABET[((second & 0x0f) << 2) | (third >> 6)] as char } else { '=' });
+        encoded.push(if chunk.len() > 2 { ALPHABET[third & 0x3f] as char } else { '=' });
+    }
+    Ok(encoded)
 }
 
 #[tauri::command]
@@ -455,17 +499,256 @@ fn ui_source_path(component_name: &str) -> Result<std::path::PathBuf, String> {
 #[tauri::command]
 pub async fn register_context_menu() -> Result<(), String> {
     if cfg!(target_os = "windows") && !cfg!(debug_assertions) {
-        register_windows_context_menu()
+        register_windows_integrations()
     } else {
         Ok(())
     }
 }
 
+pub fn handle_installer_command(argument: &str) -> Option<Result<(), String>> {
+    match argument {
+        "--ace-register-integrations" => Some(if cfg!(target_os = "windows") {
+            register_windows_integrations()
+        } else {
+            Ok(())
+        }),
+        "--ace-uninstall-cleanup" => Some(if cfg!(target_os = "windows") {
+            cleanup_windows_integrations()
+        } else {
+            Ok(())
+        }),
+        _ => None,
+    }
+}
+
+fn register_windows_integrations() -> Result<(), String> {
+    register_windows_context_menu()?;
+    register_windows_cli()
+}
+
+fn register_windows_cli() -> Result<(), String> {
+    use std::process::Command;
+    let local_app_data = std::env::var_os("LOCALAPPDATA")
+        .ok_or("Could not find LOCALAPPDATA to install the ace command.")?;
+    let bin_dir = std::path::PathBuf::from(local_app_data)
+        .join("ACE++")
+        .join("bin");
+    std::fs::create_dir_all(&bin_dir).map_err(|error| error.to_string())?;
+    let exe_path = std::env::current_exe().map_err(|error| error.to_string())?;
+    let shim_path = bin_dir.join("ace.cmd");
+    let shim = format!("@echo off\r\n\"{}\" %*\r\n", exe_path.display());
+    std::fs::write(&shim_path, shim).map_err(|error| error.to_string())?;
+
+    let key = r"HKCU\Environment";
+    let mut query_command = Command::new("reg.exe");
+    query_command.args(["query", key, "/v", "Path"]);
+    hide_registry_console(&mut query_command);
+    let query = query_command.output();
+    let mut path_value = query
+        .ok()
+        .filter(|output| output.status.success())
+        .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
+        .and_then(|output| output.lines().find(|line| line.contains("REG_")).map(|line| {
+            line.split_once("REG_SZ").or_else(|| line.split_once("REG_EXPAND_SZ"))
+                .map(|(_, value)| value.trim().to_string()).unwrap_or_default()
+        }))
+        .unwrap_or_default();
+    let bin_text = bin_dir.to_string_lossy().to_string();
+    if !path_value.split(';').any(|entry| entry.eq_ignore_ascii_case(&bin_text)) {
+        if !path_value.is_empty() { path_value.push(';'); }
+        path_value.push_str(&bin_text);
+        let mut add_command = Command::new("reg.exe");
+        add_command.args(["add", key, "/v", "Path", "/t", "REG_EXPAND_SZ", "/d", &path_value, "/f"]);
+        hide_registry_console(&mut add_command);
+        let output = add_command.output().map_err(|error| error.to_string())?;
+        if !output.status.success() {
+            return Err(format!("Could not add ace to the user PATH: {}", String::from_utf8_lossy(&output.stderr)));
+        }
+    }
+    Ok(())
+}
+
+fn hide_registry_console(command: &mut std::process::Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+    #[cfg(not(windows))]
+    let _ = command;
+}
+
+fn delete_registry_key(key: &str) -> Result<(), String> {
+    use std::process::Command;
+
+    let mut query = Command::new("reg.exe");
+    query.args(["query", key]);
+    hide_registry_console(&mut query);
+    if !query.output().map_err(|error| error.to_string())?.status.success() {
+        return Ok(());
+    }
+
+    let mut command = Command::new("reg.exe");
+    command.args(["delete", key, "/f"]);
+    hide_registry_console(&mut command);
+    let output = command.output().map_err(|error| error.to_string())?;
+    if output.status.success() {
+        return Ok(());
+    }
+
+    Err(format!(
+        "Could not remove registry key {key}: {}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    ))
+}
+
+fn cleanup_windows_integrations() -> Result<(), String> {
+    let mut errors = Vec::new();
+    for key in [
+        r"HKCU\Software\Classes\*\shell\Open with ACE++",
+        r"HKCU\Software\Classes\Directory\shell\Open with ACE++",
+        r"HKCU\Software\Classes\Directory\Background\shell\Open with ACE++",
+    ] {
+        if let Err(error) = delete_registry_key(key) {
+            errors.push(error);
+        }
+    }
+
+    if let Err(error) = remove_ace_from_user_path() {
+        errors.push(error);
+    }
+
+    if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
+        let shim = std::path::PathBuf::from(local_app_data)
+            .join("ACE++")
+            .join("bin")
+            .join("ace.cmd");
+        match std::fs::remove_file(&shim) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => errors.push(format!("Could not remove {}: {error}", shim.display())),
+        }
+    }
+
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("\n"))
+    }
+}
+
+fn remove_ace_from_user_path() -> Result<(), String> {
+    use std::process::Command;
+
+    let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") else {
+        return Ok(());
+    };
+    let ace_bin = std::path::PathBuf::from(local_app_data)
+        .join("ACE++")
+        .join("bin")
+        .to_string_lossy()
+        .into_owned();
+
+    let mut query = Command::new("reg.exe");
+    query.args(["query", r"HKCU\Environment", "/v", "Path"]);
+    hide_registry_console(&mut query);
+    let output = query.output().map_err(|error| error.to_string())?;
+    if !output.status.success() {
+        return Ok(());
+    }
+
+    let output_text = String::from_utf8_lossy(&output.stdout);
+    let Some(line) = output_text
+        .lines()
+        .find(|line| line.split_whitespace().next() == Some("Path"))
+    else {
+        return Ok(());
+    };
+    let line = line.trim();
+    let mut columns = line.split_whitespace();
+    let _name = columns.next();
+    let value_type = columns.next().unwrap_or("REG_EXPAND_SZ");
+    let value_offset = line.find(value_type).unwrap_or(line.len()) + value_type.len();
+    let value = line[value_offset..].trim();
+    let target = normalize_path_entry(&ace_bin);
+    let remaining: Vec<String> = value
+        .split(';')
+        .filter(|entry| normalize_path_entry(entry) != target)
+        .map(str::to_string)
+        .collect();
+    if remaining
+        .iter()
+        .all(|entry| entry.trim().is_empty())
+    {
+        let mut delete = Command::new("reg.exe");
+        delete.args(["delete", r"HKCU\Environment", "/v", "Path", "/f"]);
+        hide_registry_console(&mut delete);
+        delete.output().map_err(|error| error.to_string())?;
+        return Ok(());
+    }
+
+    let mut update = Command::new("reg.exe");
+    update.args([
+        "add",
+        r"HKCU\Environment",
+        "/v",
+        "Path",
+        "/t",
+        value_type,
+        "/d",
+        &remaining.join(";"),
+        "/f",
+    ]);
+    hide_registry_console(&mut update);
+    let output = update.output().map_err(|error| error.to_string())?;
+    if !output.status.success() {
+        return Err(format!(
+            "Could not remove ACE++ from the user PATH: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    Ok(())
+}
+
+fn normalize_path_entry(path: &str) -> String {
+    path.trim()
+        .trim_matches('"')
+        .trim_end_matches(|character| character == '\\' || character == '/')
+        .to_ascii_lowercase()
+}
+
 #[tauri::command]
 pub async fn get_launch_paths() -> Vec<String> {
-    std::env::args()
-        .skip(1)
-        .filter(|argument| !argument.starts_with("--"))
+    let cwd = std::env::current_dir().unwrap_or_default();
+    collect_launch_paths(std::env::args(), &cwd)
+}
+
+pub fn collect_launch_paths(
+    arguments: impl IntoIterator<Item = String>,
+    cwd: &std::path::Path,
+) -> Vec<String> {
+    let executable = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.canonicalize().ok());
+
+    arguments
+        .into_iter()
+        .filter_map(|argument| {
+            if argument.starts_with("--") {
+                return None;
+            }
+
+            let mut path = std::path::PathBuf::from(&argument);
+            if !path.is_absolute() {
+                path = cwd.join(path);
+            }
+            let resolved = path.canonicalize().unwrap_or(path);
+            if executable.as_ref().is_some_and(|exe| &resolved == exe) {
+                return None;
+            }
+
+            Some(resolved.to_string_lossy().into_owned())
+        })
         .collect()
 }
 
@@ -509,6 +792,32 @@ fn register_windows_context_menu() -> Result<(), String> {
         }
     }
 
+    let file_verb = r"HKCU\Software\Classes\*\shell\Open with ACE++";
+    let mut selection_model = Command::new("reg.exe");
+    selection_model.args([
+        "add",
+        file_verb,
+        "/v",
+        "MultiSelectModel",
+        "/t",
+        "REG_SZ",
+        "/d",
+        "Document",
+        "/f",
+    ]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        selection_model.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+    let output = selection_model.output().map_err(|error| error.to_string())?;
+    if !output.status.success() {
+        return Err(format!(
+            "Could not enable multi-file Explorer selection: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+
     let icon_keys = [
         r"HKCU\Software\Classes\*\shell\Open with ACE++",
         r"HKCU\Software\Classes\Directory\shell\Open with ACE++",
@@ -534,4 +843,44 @@ fn register_windows_context_menu() -> Result<(), String> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod launch_path_tests {
+    use super::collect_launch_paths;
+
+    #[test]
+    fn collects_single_file_after_executable_argument() {
+        let cwd = std::env::temp_dir();
+        let executable = std::env::current_exe().unwrap();
+        let file = cwd.join("acepp-single-launch-check.txt");
+        let paths = collect_launch_paths(
+            [
+                executable.to_string_lossy().into_owned(),
+                file.to_string_lossy().into_owned(),
+            ],
+            &cwd,
+        );
+
+        assert_eq!(paths, vec![file.to_string_lossy().into_owned()]);
+    }
+
+    #[test]
+    fn collects_all_selected_files_and_ignores_executable() {
+        let cwd = std::env::temp_dir();
+        let executable = std::env::current_exe().unwrap();
+        let files = [
+            cwd.join("acepp-multi-launch-one.txt"),
+            cwd.join("acepp-multi-launch-two.txt"),
+        ];
+        let args = std::iter::once(executable.to_string_lossy().into_owned())
+            .chain(files.iter().map(|path| path.to_string_lossy().into_owned()));
+
+        let paths = collect_launch_paths(args, &cwd);
+        let expected: Vec<String> = files
+            .iter()
+            .map(|path| path.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(paths, expected);
+    }
 }

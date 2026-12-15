@@ -138,6 +138,13 @@ fn server_command(
             command
         }
         "java" => jdtls_command(workspace_path)?,
+        "csharp" => {
+            let mut command = Command::new("OmniSharp");
+            command.arg("--languageserver");
+            command
+        }
+        "kotlin" => Command::new("kotlin-language-server"),
+        "swift" => Command::new("sourcekit-lsp"),
         _ => return Err(format!("No LSP server is configured for {language_id}.")),
     };
 
@@ -147,6 +154,9 @@ fn server_command(
         "rust" => "rust-analyzer",
         "go" => "gopls",
         "java" => "Eclipse JDT Language Server",
+        "csharp" => "OmniSharp",
+        "kotlin" => "Kotlin Language Server",
+        "swift" => "SourceKit-LSP",
         _ => unreachable!("unsupported language returned above"),
     };
     Ok((command, server_name))

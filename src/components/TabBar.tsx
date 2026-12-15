@@ -56,6 +56,15 @@ export default function TabBar({
           role="tab"
           aria-selected={f.id === activeFileId}
           onClick={() => onTabClick(f.path)}
+          onMouseDown={(event) => {
+            if (event.button === 1) event.preventDefault();
+          }}
+          onAuxClick={(event) => {
+            if (event.button !== 1) return;
+            event.preventDefault();
+            event.stopPropagation();
+            onTabClose(f.id);
+          }}
           title={f.path}
         >
           <FileTypeIcon path={f.path} className="tab-icon" />

@@ -8,6 +8,8 @@ import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
 import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 import type { AppConfig, OpenFile } from '../types';
+import vscodeThemesJson from '../themes/vscode-themes.json';
+import ImageViewer from './ImageViewer';
 import {
   getLspClient as getClient,
   getLspLanguageId,
@@ -26,6 +28,21 @@ window.MonacoEnvironment = {
   },
 };
 loader.config({ monaco });
+
+const jsxEmit = monaco.languages.typescript.JsxEmit.ReactJSX;
+const typescriptDefaults = monaco.languages.typescript.typescriptDefaults;
+typescriptDefaults.setCompilerOptions({
+  ...typescriptDefaults.getCompilerOptions(),
+  allowNonTsExtensions: true,
+  jsx: jsxEmit,
+});
+
+const javascriptDefaults = monaco.languages.typescript.javascriptDefaults;
+javascriptDefaults.setCompilerOptions({
+  ...javascriptDefaults.getCompilerOptions(),
+  allowNonTsExtensions: true,
+  jsx: jsxEmit,
+});
 
 const EDITOR_COMMANDS = new Set([
   'undo',
@@ -61,12 +78,231 @@ const THEMES: Record<string, { base: 'vs' | 'vs-dark' | 'hc-black'; background: 
   'nord': { base: 'vs-dark', background: '#2e3440', foreground: '#d8dee9', accent: '#88c0d0', panel: '#272c36', selection: '#434c5e' },
   'tokyo-night': { base: 'vs-dark', background: '#1a1b26', foreground: '#c0caf5', accent: '#7aa2f7', panel: '#16161e', selection: '#283457' },
   'ayu-dark': { base: 'vs-dark', background: '#0b0e14', foreground: '#bfbdb6', accent: '#e6b450', panel: '#0f131a', selection: '#1c2734' },
+  'catppuccin-mocha': { base: 'vs-dark', background: '#1e1e2e', foreground: '#cdd6f4', accent: '#cba6f7', panel: '#1e1e2e', selection: '#45475a' },
+  'catppuccin-latte': { base: 'vs', background: '#eff1f5', foreground: '#4c4f69', accent: '#8839ef', panel: '#eff1f5', selection: '#ccd0da' },
+  'gruvbox-dark': { base: 'vs-dark', background: '#282828', foreground: '#ebdbb2', accent: '#fe8019', panel: '#282828', selection: '#504945' },
+  'gruvbox-light': { base: 'vs', background: '#fbf1c7', foreground: '#3c3836', accent: '#d65d0e', panel: '#fbf1c7', selection: '#ebdbb2' },
+  'material-theme': { base: 'vs-dark', background: '#263238', foreground: '#eeffff', accent: '#80cbc4', panel: '#263238', selection: '#35434a' },
+  'material-palenight': { base: 'vs-dark', background: '#292d3e', foreground: '#a6accd', accent: '#c792ea', panel: '#292d3e', selection: '#3c435e' },
+  'night-owl': { base: 'vs-dark', background: '#011627', foreground: '#d6deeb', accent: '#82aaff', panel: '#011627', selection: '#1d3b53' },
+  'cobalt2': { base: 'vs-dark', background: '#193549', foreground: '#ffffff', accent: '#ffc600', panel: '#193549', selection: '#0050a4' },
+  'andromeda': { base: 'vs-dark', background: '#23262e', foreground: '#e6e6e6', accent: '#00e8c6', panel: '#23262e', selection: '#41455a' },
+  'synthwave-84': { base: 'vs-dark', background: '#262335', foreground: '#ffffff', accent: '#ff7edb', panel: '#262335', selection: '#463465' },
+  'everforest-dark': { base: 'vs-dark', background: '#2d353b', foreground: '#d3c6aa', accent: '#a7c080', panel: '#2d353b', selection: '#475258' },
+  'everforest-light': { base: 'vs', background: '#fdf6e3', foreground: '#5c6a72', accent: '#8da101', panel: '#fdf6e3', selection: '#e6e2cc' },
+  'panda': { base: 'vs-dark', background: '#292a2b', foreground: '#e6e6e6', accent: '#ffb86c', panel: '#292a2b', selection: '#454647' },
 };
 
-export const editorThemeIds = Object.keys(THEMES);
+interface ImportedVsCodeTheme {
+  name: string;
+  type: 'dark' | 'light' | 'hc';
+  colors: Record<string, string>;
+  tokenColors: Array<{
+    scope?: string | string[];
+    settings?: { foreground?: string; background?: string; fontStyle?: string };
+  }>;
+  semanticTokenColors: Record<string, unknown>;
+}
+
+interface TerminalAnsiColors {
+  black?: string;
+  red?: string;
+  green?: string;
+  yellow?: string;
+  blue?: string;
+  magenta?: string;
+  cyan?: string;
+  white?: string;
+  brightBlack?: string;
+  brightRed?: string;
+  brightGreen?: string;
+  brightYellow?: string;
+  brightBlue?: string;
+  brightMagenta?: string;
+  brightCyan?: string;
+  brightWhite?: string;
+}
+
+const IMPORTED_THEMES = vscodeThemesJson as Record<string, ImportedVsCodeTheme>;
+type ThemeColors = (typeof THEMES)[string] & { ansi?: TerminalAnsiColors };
+const ANSI_COLOR_KEYS: Record<keyof TerminalAnsiColors, string> = {
+  black: 'terminal.ansiBlack',
+  red: 'terminal.ansiRed',
+  green: 'terminal.ansiGreen',
+  yellow: 'terminal.ansiYellow',
+  blue: 'terminal.ansiBlue',
+  magenta: 'terminal.ansiMagenta',
+  cyan: 'terminal.ansiCyan',
+  white: 'terminal.ansiWhite',
+  brightBlack: 'terminal.ansiBrightBlack',
+  brightRed: 'terminal.ansiBrightRed',
+  brightGreen: 'terminal.ansiBrightGreen',
+  brightYellow: 'terminal.ansiBrightYellow',
+  brightBlue: 'terminal.ansiBrightBlue',
+  brightMagenta: 'terminal.ansiBrightMagenta',
+  brightCyan: 'terminal.ansiBrightCyan',
+  brightWhite: 'terminal.ansiBrightWhite',
+};
+const importedThemeColors: Record<string, ThemeColors> = Object.fromEntries(
+  Object.entries(IMPORTED_THEMES).map(([id, theme]) => {
+    const colors = theme.colors;
+    const background = colors['editor.background'] ?? '#1e1e1e';
+    const foreground = colors['editor.foreground'] ?? '#d4d4d4';
+    const accent = [
+      colors['activityBar.activeBorder'],
+      colors['tab.activeBorderTop'],
+      colors.focusBorder,
+      colors['editorCursor.foreground'],
+      colors['textLink.foreground'],
+    ].find((color) => color && !/^#[\da-f]{6}00$/i.test(color)) ?? foreground;
+    return [id, {
+      base: theme.type === 'light' ? 'vs' : 'vs-dark',
+      background,
+      foreground,
+      accent,
+      panel: background,
+      selection: colors['editor.selectionBackground'] ?? `${foreground}33`,
+      ansi: Object.fromEntries(
+        Object.entries(ANSI_COLOR_KEYS).flatMap(([name, colorId]) => colors[colorId]
+          ? [[name, colors[colorId]]]
+          : []),
+      ),
+    }];
+  }),
+);
+
+export const editorThemeIds = [...Object.keys(THEMES), ...Object.keys(IMPORTED_THEMES)];
 
 export function getThemeColors(theme: string) {
-  return THEMES[theme] ?? THEMES['vs-dark'];
+  return importedThemeColors[theme] ?? THEMES[theme] ?? THEMES['vs-dark'];
+}
+
+function rotateAccent(accent: string, hueOffset: number, isLight: boolean) {
+  const red = parseInt(accent.slice(1, 3), 16) / 255;
+  const green = parseInt(accent.slice(3, 5), 16) / 255;
+  const blue = parseInt(accent.slice(5, 7), 16) / 255;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const delta = max - min;
+  let hue = 0;
+  if (delta) {
+    if (max === red) hue = ((green - blue) / delta) % 6;
+    else if (max === green) hue = (blue - red) / delta + 2;
+    else hue = (red - green) / delta + 4;
+  }
+  hue = (hue * 60 + hueOffset + 360) % 360;
+  const saturation = max === 0 ? 0 : delta / max;
+  const lightness = isLight ? 0.38 : 0.72;
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const section = hue / 60;
+  const second = chroma * (1 - Math.abs((section % 2) - 1));
+  const [r, g, b] = section < 1 ? [chroma, second, 0]
+    : section < 2 ? [second, chroma, 0]
+      : section < 3 ? [0, chroma, second]
+        : section < 4 ? [0, second, chroma]
+          : section < 5 ? [second, 0, chroma]
+            : [chroma, 0, second];
+  const match = lightness - chroma / 2;
+  return `#${[r, g, b].map((channel) => Math.round((channel + match) * 255).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function getSyntaxRules(theme: typeof THEMES[string]) {
+  const isLight = theme.base === 'vs';
+  const accentAt = (hue: number) => rotateAccent(theme.accent, hue, isLight);
+  return [
+    { token: 'comment', foreground: `${theme.foreground}99`, fontStyle: 'italic' },
+    { token: 'keyword', foreground: theme.accent, fontStyle: 'bold' },
+    { token: 'string', foreground: accentAt(72) },
+    { token: 'number', foreground: accentAt(144) },
+    { token: 'type', foreground: accentAt(216) },
+    { token: 'type.identifier', foreground: accentAt(216) },
+    { token: 'function', foreground: accentAt(288) },
+    { token: 'identifier', foreground: theme.foreground },
+    { token: 'variable', foreground: accentAt(324) },
+    { token: 'constant', foreground: accentAt(144) },
+    { token: 'regexp', foreground: accentAt(72) },
+    { token: 'tag', foreground: theme.accent },
+    { token: 'attribute.name', foreground: accentAt(288) },
+    { token: 'operator', foreground: accentAt(180) },
+    { token: 'delimiter', foreground: `${theme.foreground}cc` },
+  ];
+}
+
+function toMonacoToken(scope: string): string | null {
+  const tokenScope = scope.toLowerCase();
+  if (tokenScope.includes('comment')) return 'comment';
+  if (tokenScope.includes('property-name')) return 'string.key';
+  if (tokenScope.includes('string')) return 'string';
+  if (tokenScope.includes('constant.numeric')) return 'number';
+  if (tokenScope.includes('constant.language') || tokenScope.includes('constant.character')) return 'constant';
+  if (tokenScope.includes('keyword.operator') || tokenScope.includes('punctuation.operator')) return 'operator';
+  if (tokenScope.includes('keyword') || tokenScope.includes('storage.modifier')) return 'keyword';
+  if (tokenScope.includes('storage.type') || tokenScope.includes('entity.name.type') || tokenScope.includes('support.type')) return 'type.identifier';
+  if (tokenScope.includes('entity.name.function') || tokenScope.includes('support.function') || tokenScope.includes('meta.function-call')) return 'function';
+  if (tokenScope.includes('variable') || tokenScope.includes('entity.name.variable')) return 'identifier';
+  if (tokenScope.includes('entity.name.tag') || tokenScope.includes('entity.name.selector')) return 'tag';
+  if (tokenScope.includes('attribute-name') || tokenScope.includes('entity.other.attribute')) return 'attribute.name';
+  if (tokenScope.includes('punctuation') || tokenScope.includes('delimiter')) return 'delimiter';
+  if (tokenScope.includes('operator')) return 'operator';
+  if (tokenScope.includes('invalid')) return 'invalid';
+  return null;
+}
+
+function getImportedSyntaxRules(theme: ImportedVsCodeTheme): monaco.editor.ITokenThemeRule[] {
+  const rulesByToken = new Map<string, { rule: monaco.editor.ITokenThemeRule; specificity: number }>();
+  for (const sourceRule of theme.tokenColors) {
+    const settings = sourceRule.settings;
+    if (!settings) continue;
+    const scopes = Array.isArray(sourceRule.scope)
+      ? sourceRule.scope
+      : typeof sourceRule.scope === 'string'
+        ? sourceRule.scope.split(',').map((scope) => scope.trim())
+        : [];
+    for (const scopeSelector of scopes) {
+      const scope = scopeSelector.split(/\s+/).at(-1) ?? scopeSelector;
+      const token = toMonacoToken(scope);
+      if (!token || (!settings.foreground && !settings.background && !settings.fontStyle)) continue;
+      const specificity = scope.length;
+      const current = rulesByToken.get(token);
+      if (current && current.specificity < specificity) continue;
+      rulesByToken.set(token, {
+        specificity,
+        rule: {
+          token,
+          ...(settings.foreground ? { foreground: settings.foreground.replace(/^#/, '') } : {}),
+          ...(settings.background ? { background: settings.background.replace(/^#/, '') } : {}),
+          ...(settings.fontStyle ? { fontStyle: settings.fontStyle } : {}),
+        },
+      });
+    }
+  }
+  for (const [semanticToken, semanticSettings] of Object.entries(theme.semanticTokenColors)) {
+    const settings = typeof semanticSettings === 'string'
+      ? { foreground: semanticSettings }
+      : typeof semanticSettings === 'object' && semanticSettings !== null
+        ? semanticSettings as { foreground?: string; fontStyle?: string }
+        : null;
+    if (!settings) continue;
+    const token = semanticToken === 'enumMember' || semanticToken.endsWith('.constant')
+      ? 'constant'
+      : semanticToken.includes('function') || semanticToken === 'method'
+        ? 'function'
+        : semanticToken.includes('type') || semanticToken === 'class' || semanticToken === 'interface'
+          ? 'type.identifier'
+          : semanticToken.includes('variable') || semanticToken.includes('property') || semanticToken.includes('parameter')
+            ? 'identifier'
+            : null;
+    if (!token || (!settings.foreground && !settings.fontStyle)) continue;
+    rulesByToken.set(token, {
+      specificity: Number.MAX_SAFE_INTEGER,
+      rule: {
+        token,
+        ...(settings.foreground ? { foreground: settings.foreground.replace(/^#/, '') } : {}),
+        ...(settings.fontStyle ? { fontStyle: settings.fontStyle } : {}),
+      },
+    });
+  }
+  return [...rulesByToken.values()].map(({ rule }) => rule);
 }
 
 let activeLspWorkspace: string | null = null;
@@ -421,7 +657,7 @@ export default function Editor({
       monaco.editor.defineTheme(name, {
         base: colors.base,
         inherit: true,
-        rules: [],
+        rules: getSyntaxRules(colors),
         colors: {
           'editor.background': colors.background,
           'editor.foreground': colors.foreground,
@@ -431,10 +667,27 @@ export default function Editor({
           'editorLineNumber.foreground': colors.foreground + '80',
           'editorLineNumber.activeForeground': colors.foreground,
           'editorWidget.background': colors.panel,
-          'sideBar.background': colors.panel,
-          'activityBar.background': colors.panel,
+          'sideBar.background': colors.background,
+          'sideBar.foreground': colors.foreground,
+          'activityBar.background': colors.background,
           'tab.activeBackground': colors.background,
           'focusBorder': colors.accent,
+        },
+      });
+    }
+    for (const [name, theme] of Object.entries(IMPORTED_THEMES)) {
+      const colors = importedThemeColors[name];
+      monaco.editor.defineTheme(name, {
+        base: colors.base,
+        inherit: true,
+        rules: getImportedSyntaxRules(theme),
+        colors: {
+          ...theme.colors,
+          'editor.background': colors.background,
+          'editor.foreground': colors.foreground,
+          'sideBar.background': colors.background,
+          'sideBar.foreground': colors.foreground,
+          'activityBar.background': colors.background,
         },
       });
     }
@@ -459,7 +712,9 @@ export default function Editor({
   return (
     <div className="editor-container min-h-0 flex-1 overflow-hidden">
       {file ? (
-        <MonacoEditor
+        file.language === 'image' ? (
+          <ImageViewer file={file} />
+        ) : <MonacoEditor
           path={editorModelUri ?? undefined}
           language={file.language}
           value={file.content}

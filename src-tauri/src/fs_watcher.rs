@@ -59,7 +59,7 @@ pub fn add_watch(app_handle: AppHandle, path: String) -> Result<WatcherHandle, S
                         };
 
                         let mut changes = Vec::new();
-                        if emitted_change_type == "rename" {
+                        if emitted_change_type == "rename" && event_paths.len() >= 2 {
                             changes.push((event_paths[1].clone(), Some(event_paths[0].clone())));
                         } else {
                             changes.extend(

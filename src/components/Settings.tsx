@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { editorThemeIds } from './Editor';
 import type { AppConfig } from '../types';
 
 interface SettingsProps {
@@ -11,22 +12,63 @@ interface SettingsProps {
   onClose: () => void;
 }
 
-const THEMES = [
-  { value: 'vs-dark', label: 'Dark+ (Default Dark)' },
-  { value: 'vs', label: 'Light+ (Default Light)' },
-  { value: 'hc-black', label: 'High Contrast' },
-  { value: 'quiet-light', label: 'Quiet Light' },
-  { value: 'monokai', label: 'Monokai' },
-  { value: 'dracula', label: 'Dracula' },
-  { value: 'github-dark', label: 'GitHub Dark' },
-  { value: 'github-light', label: 'GitHub Light' },
-  { value: 'solarized-dark', label: 'Solarized Dark' },
-  { value: 'solarized-light', label: 'Solarized Light' },
-  { value: 'one-dark-pro', label: 'One Dark Pro' },
-  { value: 'nord', label: 'Nord' },
-  { value: 'tokyo-night', label: 'Tokyo Night' },
-  { value: 'ayu-dark', label: 'Ayu Dark' },
+const THEME_LABELS: Record<string, string> = {
+  'vs-dark': 'Dark+ (Default Dark)',
+  vs: 'Light+ (Default Light)',
+  'hc-black': 'High Contrast',
+  'quiet-light': 'Quiet Light',
+  'github-dark': 'GitHub Dark',
+  'github-light': 'GitHub Light',
+  'solarized-dark': 'Solarized Dark',
+  'solarized-light': 'Solarized Light',
+  'one-dark-pro': 'One Dark Pro',
+  'tokyo-night': 'Tokyo Night',
+  'ayu-dark': 'Ayu Dark',
+  'catppuccin-mocha': 'Catppuccin Mocha',
+  'catppuccin-latte': 'Catppuccin Latte',
+  'gruvbox-dark': 'Gruvbox Dark',
+  'gruvbox-light': 'Gruvbox Light',
+  'material-theme': 'Material Theme',
+  'material-palenight': 'Material Palenight',
+  'night-owl': 'Night Owl',
+  cobalt2: 'Cobalt2',
+  andromeda: 'Andromeda',
+  'synthwave-84': "SynthWave '84",
+  'everforest-dark': 'Everforest Dark',
+  'everforest-light': 'Everforest Light',
+  'fleet-dark': 'Fleet Dark',
+  sphere: 'Sphere',
+  'minimal-kiwi-clean': 'Minimal Kiwi Clean',
+  void: 'Void',
+};
+const RECENT_THEME_IDS = [
+  'fleet-dark',
+  'minimal-kiwi-clean',
+  'sphere',
+  'void',
+  'catppuccin-mocha',
+  'catppuccin-latte',
+  'gruvbox-dark',
+  'gruvbox-light',
+  'material-theme',
+  'material-palenight',
+  'night-owl',
+  'cobalt2',
+  'andromeda',
+  'synthwave-84',
+  'everforest-dark',
+  'everforest-light',
+  'panda',
 ];
+const RECENT_THEME_SET = new Set(RECENT_THEME_IDS);
+const ORDERED_THEME_IDS = [
+  ...RECENT_THEME_IDS.filter((value) => editorThemeIds.includes(value)),
+  ...editorThemeIds.filter((value) => !RECENT_THEME_SET.has(value)),
+];
+const THEMES = ORDERED_THEME_IDS.map((value) => ({
+  value,
+  label: THEME_LABELS[value] ?? value.replace(/(^|-)([a-z])/g, (_, separator: string, letter: string) => `${separator ? ' ' : ''}${letter.toUpperCase()}`),
+}));
 
 const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24];
 

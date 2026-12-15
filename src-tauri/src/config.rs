@@ -71,6 +71,12 @@ impl Default for AppConfig {
             ".java".to_string(),
             r#"javac "{file}" && java "{class}""#.to_string(),
         );
+        language_commands.insert(".cs".to_string(), r#"dotnet run --file "{file}""#.to_string());
+        language_commands.insert(
+            ".kt".to_string(),
+            r#"kotlinc "{file}" -include-runtime -d "{out}.jar" && java -jar "{out}.jar""#.to_string(),
+        );
+        language_commands.insert(".swift".to_string(), r#"swift "{file}""#.to_string());
         language_commands.insert(".sh".to_string(), r#"bash "{file}""#.to_string());
         language_commands.insert(
             ".ps1".to_string(),
@@ -79,7 +85,7 @@ impl Default for AppConfig {
         language_commands.insert(".html".to_string(), r#"start "" "{file}""#.to_string());
 
         Self {
-            theme: "vs-dark".to_string(),
+            theme: "fleet-dark".to_string(),
             font_family: "'JetBrains Mono NFM', 'Consolas', monospace".to_string(),
             font_size: 14,
             word_wrap: true,

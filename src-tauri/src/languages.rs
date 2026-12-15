@@ -15,6 +15,7 @@ pub fn language_from_extension(path: &str) -> &'static str {
         ".hpp" => "cpp",
         ".go" => "go",
         ".java" => "java",
+        ".cs" => "csharp",
         ".html" | ".htm" => "html",
         ".css" => "css",
         ".scss" | ".sass" => "scss",

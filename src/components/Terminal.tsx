@@ -23,6 +23,11 @@ interface TerminalColors {
   foreground: string;
   accent: string;
   selection: string;
+  ansi?: Partial<Record<
+    'black' | 'red' | 'green' | 'yellow' | 'blue' | 'magenta' | 'cyan' | 'white'
+    | 'brightBlack' | 'brightRed' | 'brightGreen' | 'brightYellow' | 'brightBlue' | 'brightMagenta' | 'brightCyan' | 'brightWhite',
+    string
+  >>;
 }
 
 interface TerminalProps {
@@ -75,6 +80,7 @@ export default function Terminal({
       fontSize: 12,
       scrollback: 10000,
       theme: {
+        ...colors.ansi,
         background: colors.background,
         foreground: colors.foreground,
         cursor: colors.accent,
@@ -129,6 +135,7 @@ export default function Terminal({
     if (!terminal) return;
     terminal.options.fontFamily = config.fontFamily;
     terminal.options.theme = {
+      ...colors.ansi,
       background: colors.background,
       foreground: colors.foreground,
       cursor: colors.accent,

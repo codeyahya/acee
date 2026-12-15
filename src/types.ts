@@ -92,7 +92,7 @@ export interface FsTreeChanged {
 export type LanguageId = string;
 
 export const DEFAULT_CONFIG: AppConfig = {
-  theme: 'vs-dark',
+  theme: 'fleet-dark',
   fontFamily: "'JetBrains Mono NFM', 'Consolas', monospace",
   fontSize: 14,
   wordWrap: true,
@@ -108,6 +108,9 @@ export const DEFAULT_CONFIG: AppConfig = {
     '.cpp': 'g++ "{file}" -o "{out}" && "{out}"',
     '.go': 'go run "{file}"',
     '.java': 'javac "{file}" && java "{class}"',
+    '.cs': 'dotnet run --file "{file}"',
+    '.kt': 'kotlinc "{file}" -include-runtime -d "{out}.jar" && java -jar "{out}.jar"',
+    '.swift': 'swift "{file}"',
     '.sh': 'bash "{file}"',
     '.ps1': 'powershell -File "{file}"',
     '.html': 'start "" "{file}"',
@@ -133,9 +136,9 @@ export const DEFAULT_CONFIG: AppConfig = {
 
 export const LANGUAGE_MAP: Record<string, LanguageId> = {
   '.js': 'javascript',
-  '.jsx': 'javascriptreact',
+  '.jsx': 'javascript',
   '.ts': 'typescript',
-  '.tsx': 'typescriptreact',
+  '.tsx': 'typescript',
   '.py': 'python',
   '.rs': 'rust',
   '.cpp': 'cpp',
@@ -146,6 +149,7 @@ export const LANGUAGE_MAP: Record<string, LanguageId> = {
   '.hpp': 'cpp',
   '.go': 'go',
   '.java': 'java',
+  '.cs': 'csharp',
   '.html': 'html',
   '.htm': 'html',
   '.css': 'css',
@@ -172,5 +176,14 @@ export const LANGUAGE_MAP: Record<string, LanguageId> = {
 
 export function getLanguageId(path: string): LanguageId {
   const ext = path.toLowerCase().substring(path.lastIndexOf('.'));
+  if (isImagePath(path)) return 'image';
   return LANGUAGE_MAP[ext] || 'plaintext';
+}
+
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.svg', '.avif', '.ico', '.tif', '.tiff']);
+
+export function isImagePath(path: string): boolean {
+  const filename = path.split(/[\\/]/).pop() ?? path;
+  const extension = filename.includes('.') ? filename.slice(filename.lastIndexOf('.')).toLowerCase() : '';
+  return IMAGE_EXTENSIONS.has(extension);
 }

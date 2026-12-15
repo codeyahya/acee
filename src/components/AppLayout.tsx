@@ -11,6 +11,7 @@ import {
 import FileExplorer from "./FileExplorer";
 import TabBar from "./TabBar";
 import Editor from "./Editor";
+import { isImagePath } from "../types";
 import Terminal from "./Terminal";
 import StatusBar from "./StatusBar";
 import Settings from "./Settings";
@@ -26,6 +27,8 @@ import {
   readFile,
   registerContextMenu,
   renamePath,
+  listen,
+  takePendingLaunchPaths,
   writeFile,
   watchAdd,
   watchRemove,
@@ -377,7 +380,7 @@ export default function AppLayout({
     void Promise.all(
       storedPaths.map(async (path, index) => {
         try {
-          const { content } = await readFile(path);
+          const { content } = isImagePath(path) ? { content: "" } : await readFile(path);
           const file: OpenFile = {
             id: `${path}-${Date.now()}-${index}`,
             path,
@@ -564,7 +567,7 @@ export default function AppLayout({
       setOpeningOperation(`file:${path}`, true);
       const id = `${path}-${Date.now()}`;
       try {
-        const result = await readFile(path);
+        const result = isImagePath(path) ? { content: "" } : await readFile(path);
         const newFile: OpenFile = {
           id,
           path,
@@ -1253,9 +1256,10 @@ export default function AppLayout({
       }
 
       const changedFiles = openFilesRef.current.filter((file) =>
+        file.language !== "image" && (
         change.changeType === "rescan"
           ? isPathWithin(file.path, change.watchedPath ?? change.path)
-          : normalizeFsPath(file.path) === normalizeFsPath(change.path),
+          : normalizeFsPath(file.path) === normalizeFsPath(change.path)),
       );
 
       await Promise.all(
@@ -1504,7 +1508,7 @@ export default function AppLayout({
         available.map(async (closedFile) => {
           openingPaths.current.add(closedFile.path);
           try {
-            const diskFile = closedFile.dirty
+            const diskFile = closedFile.dirty || isImagePath(closedFile.path)
               ? null
               : await readFile(closedFile.path);
             return {
@@ -1827,9 +1831,7 @@ export default function AppLayout({
         .filter((item) => item.error)
         .map((item) => `${item.path}: ${item.error}`);
       if (directories.length > 0) await handleOpenWorkspace(directories[0]);
-      files.forEach((path) => {
-        void handleOpenFile(path);
-      });
+      for (const path of files) await handleOpenFile(path);
       if (directories.length > 1) {
         window.alert(
           "Only one workspace can be open at a time. The first dropped folder was opened.",
@@ -1881,6 +1883,38 @@ export default function AppLayout({
       });
     return () => {
       cancelled = true;
+    };
+  }, [handleDroppedPaths, sessionRestored]);
+
+  useEffect(() => {
+    if (!sessionRestored) return;
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    const openQueuedPaths = () => {
+      void takePendingLaunchPaths()
+        .then((paths) => {
+          if (!cancelled && paths.length > 0) void handleDroppedPaths(paths);
+        })
+        .catch((error) =>
+          console.error("Could not open files from an Explorer launch", error),
+        );
+    };
+
+    void listen("ace:launch-paths-pending", openQueuedPaths)
+      .then((stopListening) => {
+        if (cancelled) stopListening();
+        else {
+          unlisten = stopListening;
+          openQueuedPaths();
+        }
+      })
+      .catch((error) =>
+        console.error("Could not listen for Explorer file launches", error),
+      );
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
     };
   }, [handleDroppedPaths, sessionRestored]);
 
@@ -2003,7 +2037,7 @@ export default function AppLayout({
   if (!sessionRestored) {
     return (
       <div
-        className="flex h-screen items-center justify-center"
+        className="flex h-full items-center justify-center"
         style={{
           backgroundColor: themeColors.background,
           color: themeColors.foreground,
@@ -2017,7 +2051,7 @@ export default function AppLayout({
   return (
     <div
       data-theme={config.theme}
-      className="app-layout flex h-screen flex-col overflow-hidden text-sm"
+      className="app-layout flex h-full flex-col overflow-hidden text-sm"
       onContextMenu={(event) => event.preventDefault()}
       style={
         {
@@ -2027,7 +2061,7 @@ export default function AppLayout({
           "--panel": themeColors.background,
           "--foreground": themeColors.foreground,
           "--accent": themeColors.accent,
-          "--muted": `${themeColors.foreground}99`,
+          "--muted": `${themeColors.foreground.slice(0, 7)}99`,
           "--selection": themeColors.selection,
           "--hover": `color-mix(in srgb, ${themeColors.foreground} 12%, ${themeColors.background})`,
           backgroundColor: themeColors.background,
