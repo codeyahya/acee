@@ -478,15 +478,15 @@ fn register_windows_context_menu() -> Result<(), String> {
 
     let registrations = [
         (
-            r"HKCU\Software\Classes\*\shell\Open with ACEE\command",
+            r"HKCU\Software\Classes\*\shell\Open with ACE++\command",
             "%1",
         ),
         (
-            r"HKCU\Software\Classes\Directory\shell\Open with ACEE\command",
+            r"HKCU\Software\Classes\Directory\shell\Open with ACE++\command",
             "%1",
         ),
         (
-            r"HKCU\Software\Classes\Directory\Background\shell\Open with ACEE\command",
+            r"HKCU\Software\Classes\Directory\Background\shell\Open with ACE++\command",
             "%V",
         ),
     ];
@@ -504,6 +504,30 @@ fn register_windows_context_menu() -> Result<(), String> {
         if !output.status.success() {
             return Err(format!(
                 "Could not register Explorer menu key {key}: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            ));
+        }
+    }
+
+    let icon_keys = [
+        r"HKCU\Software\Classes\*\shell\Open with ACE++",
+        r"HKCU\Software\Classes\Directory\shell\Open with ACE++",
+        r"HKCU\Software\Classes\Directory\Background\shell\Open with ACE++",
+    ];
+    for key in icon_keys {
+        let mut command = Command::new("reg.exe");
+        command.args([
+            "add", key, "/v", "Icon", "/t", "REG_SZ", "/d", &exe_path, "/f",
+        ]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        }
+        let output = command.output().map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            return Err(format!(
+                "Could not set the ACE++ Explorer menu icon for {key}: {}",
                 String::from_utf8_lossy(&output.stderr).trim()
             ));
         }

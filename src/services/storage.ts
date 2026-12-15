@@ -1,10 +1,10 @@
-// Config persistence layer for ACEE
+// Config persistence layer for ACE++
 // @author cline
 
 import { DEFAULT_CONFIG, type AppConfig } from '../types';
 import { readConfig, writeConfig } from './tauri';
 
-const STORAGE_KEY = 'acee-config';
+const STORAGE_KEY = 'acepp-config';
 
 export async function loadConfig(): Promise<AppConfig> {
   try {
@@ -20,7 +20,7 @@ export async function loadConfig(): Promise<AppConfig> {
       ui: { ...DEFAULT_CONFIG.ui, ...stored.ui },
     };
   } catch (error) {
-    console.error('Could not load ACEE configuration; using defaults.', error);
+    console.error('Could not load ACE++ configuration; using defaults.', error);
     return { ...DEFAULT_CONFIG };
   }
 }

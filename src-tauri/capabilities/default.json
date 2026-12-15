@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions required by the ACEE main window.",
+  "description": "Permissions required by the ACE++ main window.",
   "windows": ["*"],
   "permissions": [
     "core:event:allow-listen",

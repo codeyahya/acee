@@ -1,4 +1,4 @@
-# ACEE — Agent Coordination Protocol
+# ACE++ — Agent Coordination Protocol
 
 This file is the **single source of truth for multi-agent collaboration**.  
 Agents: **Cline**, **Codex**, **Copilot**.  
@@ -44,12 +44,12 @@ These are soft boundaries to reduce collisions, not hard restrictions.
 
 ## 3. Handoff Log (`STATUS.md`)
 
-Maintain a file at `c:\Users\HP\Documents\Dw\CodeAfter\10_ACE_ENHANCED\acee-app\STATUS.md`.
+Maintain `STATUS.md` in the project root.
 
 ### Format
 
 ```markdown
-# ACEE — Agent Status Log
+# ACE++ — Agent Status Log
 
 Last updated: 2026-12-14 20:00
 

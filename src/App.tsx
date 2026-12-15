@@ -26,7 +26,7 @@ function App() {
   if (!isReady || !config) {
     return (
       <div style={{ padding: '2rem', fontFamily: 'system-ui, sans-serif' }}>
-        Loading ACEE...
+        Loading ACE++...
       </div>
     );
   }

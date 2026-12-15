@@ -79,7 +79,7 @@ pub async fn execute_code(
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    // Keep the child command window inside ACEE's output panel instead of
+    // Keep the child command window inside ACE++'s output panel instead of
     // opening a separate Windows console.
     #[cfg(windows)]
     cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
@@ -660,7 +660,7 @@ mod tests {
     #[tokio::test]
     async fn run_command_quotes_file_paths_for_the_selected_shell() {
         let file_path =
-            std::env::temp_dir().join(format!("acee's run test-{}.js", std::process::id()));
+            std::env::temp_dir().join(format!("acepp's run test-{}.js", std::process::id()));
         fs::write(&file_path, "console.log('test');").expect("create test source");
         let executable = std::env::current_exe().expect("get current executable");
         let paths = HashMap::from([("node".to_string(), executable.to_string_lossy().to_string())]);
@@ -698,7 +698,7 @@ mod tests {
             ("go", "go", "'go'"),
         ] {
             let file_path = std::env::temp_dir().join(format!(
-                "acee-run-{}-{}.{}",
+                "acepp-run-{}-{}.{}",
                 language,
                 std::process::id(),
                 extension
@@ -731,7 +731,7 @@ mod tests {
     #[tokio::test]
     async fn run_command_rejects_missing_configured_runtime() {
         let file_path =
-            std::env::temp_dir().join(format!("acee-missing-runtime-{}.js", std::process::id()));
+            std::env::temp_dir().join(format!("acepp-missing-runtime-{}.js", std::process::id()));
         fs::write(&file_path, "console.log('test');").expect("create test source");
         let paths = HashMap::from([(
             "node".to_string(),
@@ -757,7 +757,7 @@ mod tests {
     #[tokio::test]
     async fn java_run_command_uses_the_package_root_as_classpath() {
         let project_path =
-            std::env::temp_dir().join(format!("acee-java-package-{}", std::process::id()));
+            std::env::temp_dir().join(format!("acepp-java-package-{}", std::process::id()));
         let source_root = project_path.join("src");
         let package_path = source_root.join("com").join("example");
         fs::create_dir_all(&package_path).expect("create Java source directory");
@@ -788,7 +788,7 @@ mod tests {
     #[tokio::test]
     async fn python_reports_an_invalid_configured_executable() {
         let missing_path = std::env::temp_dir()
-            .join(format!("acee-missing-python-{}", std::process::id()))
+            .join(format!("acepp-missing-python-{}", std::process::id()))
             .join("python.exe");
         let paths = HashMap::from([(
             "python".to_string(),

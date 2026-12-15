@@ -85,7 +85,7 @@ pub async fn start_terminal(
     let reader_state = Arc::clone(state);
     let reader_session_id = session_id.to_string();
     if let Err(error) = std::thread::Builder::new()
-        .name(format!("acee-terminal-{session_id}"))
+        .name(format!("acepp-terminal-{session_id}"))
         .spawn(move || {
             read_terminal_output(app, reader_state, reader_session_id, reader_session, reader)
         })

@@ -1,8 +1,8 @@
-<h1><img src="src/assets/icons/ACEE.png" alt="ACEE logo" width="60" /> ACEE</h1>
+<h1><img src="src/assets/icons/ACEpp.png" alt="ACE++ logo" width="60" /> ACE++</h1>
 
-  ACEE is a desktop code editor for Windows. It uses Monaco, the editor also used by Visual Studio Code. It has tabs, a file explorer, a terminal, file watching, and code running tools.
+  ACE++ is a desktop code editor for Windows. It uses Monaco, the editor also used by Visual Studio Code. It has tabs, a file explorer, a terminal, file watching, and code running tools.
 
-  ACEE can show code hints for Python, C and C++, Rust, Go, and Java. These features use language servers. The servers are separate programs and are not included in the ACEE installer. Install the server for each language you want to use, then restart ACEE.
+  ACE++ can show code hints for Python, C and C++, Rust, Go, and Java. These features use language servers. The servers are separate programs and are not included in the ACE++ installer. Install the server for each language you want to use, then restart ACE++.
 
   ## Features
 
@@ -11,11 +11,11 @@
   - Save files and watch for changes made by other programs.
   - Run code in the built-in terminal.
   - Use language server features such as errors, code hints, and navigation for supported languages.
-  - Drag files and folders into the app. On Windows, ACEE can add an “Open with ACEE” menu to File Explorer when it starts.
+  - Drag files and folders into the app. On Windows, ACE++ can add an “Open with ACE++” menu to File Explorer when it starts.
 
   ## Language servers on Windows
 
-  The server program must be available on your `PATH`. This lets ACEE find it by name. Open a new terminal after installing a server, then restart ACEE.
+  The server program must be available on your `PATH`. This lets ACE++ find it by name. Open a new terminal after installing a server, then restart ACE++.
 
   ### Python
 
@@ -25,11 +25,11 @@
   npm install -g pyright
   ```
 
-  ACEE starts `pyright-langserver --stdio`.
+  ACE++ starts `pyright-langserver --stdio`.
 
   ### C and C++
 
-  Install LLVM and make sure `clangd.exe` is available. ACEE checks `C:\Program Files\LLVM\bin\clangd.exe` and then checks your `PATH`.
+  Install LLVM and make sure `clangd.exe` is available. ACE++ checks `C:\Program Files\LLVM\bin\clangd.exe` and then checks your `PATH`.
 
   [Get LLVM and clangd](https://clangd.llvm.org/installation.html)
 
@@ -59,19 +59,19 @@
 
   ### Java
 
-  ACEE needs Java and Eclipse JDT Language Server. Install Java 21 or newer and make sure `java` works in a new terminal.
+  ACE++ needs Java and Eclipse JDT Language Server. Install Java 21 or newer and make sure `java` works in a new terminal.
 
   Download and extract JDT Language Server from the [Eclipse download page](https://download.eclipse.org/jdtls/milestones/). Put the extracted files here:
 
   ```text
-  %LOCALAPPDATA%\ACEE\servers\jdtls
+  %LOCALAPPDATA%\ACE++\servers\jdtls
   ```
 
-  The `plugins` and `config_win` folders must be directly inside the `jdtls` folder. ACEE looks for the launcher JAR inside `plugins`.
+  The `plugins` and `config_win` folders must be directly inside the `jdtls` folder. ACE++ looks for the launcher JAR inside `plugins`.
 
   ## Run from source
 
-  To build ACEE, install Node.js, Rust, and the Windows tools listed in the [Tauri setup guide](https://tauri.app/start/prerequisites/). Then run these commands from this folder:
+  To build ACE++, install Node.js, Rust, and the Windows tools listed in the [Tauri setup guide](https://tauri.app/start/prerequisites/). Then run these commands from this folder:
 
   ```powershell
   npm install
@@ -89,5 +89,5 @@
   ## Notes
 
   - The installer does not include language servers or programming language runtimes. Install the tools you need on each computer.
-  - Monaco can colour many languages, but ACEE only starts language servers for Python, C and C++, Rust, Go, and Java.
-  - ACEE is under active development. Some features and languages may not be ready yet.
+  - Monaco can colour many languages, but ACE++ only starts language servers for Python, C and C++, Rust, Go, and Java.
+  - ACE++ is under active development. Some features and languages may not be ready yet.

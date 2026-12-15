@@ -1,10 +1,10 @@
-# Distributing Language Servers with ACEE
+# Distributing Language Servers with ACE++
 
 ## Goal
 
-ACEE should provide LSP features to users who download a release without requiring them to install Node.js, Go, Rust, LLVM, Java, or language servers globally. A normal Tauri build packages ACEE; it does not automatically package or install the external language-server processes.
+ACE++ should provide LSP features to users who download a release without requiring them to install Node.js, Go, Rust, LLVM, Java, or language servers globally. A normal Tauri build packages ACE++; it does not automatically package or install the external language-server processes.
 
-The recommended approach is **install servers on first use**, into ACEE's per-user application data directory. This keeps the initial application download smaller than bundling every tool and lets ACEE update server versions independently.
+The recommended approach is **install servers on first use**, into ACE++'s per-user application data directory. This keeps the initial application download smaller than bundling every tool and lets ACE++ update server versions independently.
 
 ## Current behavior
 
@@ -15,7 +15,7 @@ Today, the app assumes that:
 - Pyright is globally installed and its launcher is on `PATH`.
 - `rust-analyzer` and `gopls` are on `PATH`.
 - `clangd` is available on `PATH`, or at `C:\Program Files\LLVM\bin\clangd.exe` on Windows.
-- Eclipse JDT LS has already been extracted to `%LOCALAPPDATA%\ACEE\servers\jdtls` on Windows, with Java available on `PATH`.
+- Eclipse JDT LS has already been extracted to `%LOCALAPPDATA%\ACE++\servers\jdtls` on Windows, with Java available on `PATH`.
 
 These are machine-local prerequisites, not files included in a GitHub source repository or ordinary application build. A fresh installation will not have the same tools unless the user installs them manually.
 
@@ -40,7 +40,7 @@ The initially supported platform/architecture matrix should be explicit. For exa
 Before starting a server, the Rust backend should ensure its pinned version is installed:
 
 1. Resolve the per-user app data directory using Tauri's app-path API, then use a layout such as `servers/<server>/<version>/`.
-   - On Windows, this is typically under `%LOCALAPPDATA%\ACEE`.
+   - On Windows, this is typically under `%LOCALAPPDATA%\ACE++`.
    - Use the platform's standard application-data location on macOS and Linux.
 2. If a valid installation already exists, use it without network access.
 3. Otherwise download the archive over HTTPS to a temporary staging directory.

@@ -24,6 +24,7 @@ interface FileExplorerProps {
   onRunFile?: (path: string) => void;
   onPathRenamed?: (oldPath: string, newPath: string) => void;
   onPathDeleted?: (path: string) => void;
+  onLoadingChange?: (path: string, isLoading: boolean) => void;
   refreshVersion: number;
 }
 
@@ -58,6 +59,7 @@ export default function FileExplorer({
   onRunFile,
   onPathRenamed,
   onPathDeleted,
+  onLoadingChange,
   refreshVersion,
 }: FileExplorerProps) {
   const [localTree, setLocalTree] = useState<FileTreeNode[]>([]);
@@ -65,19 +67,24 @@ export default function FileExplorer({
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [clipboard, setClipboard] = useState<ExplorerClipboard | null>(null);
   const refreshRequest = useRef(0);
+  const loadedWorkspacePath = useRef<string | null>(null);
   const selectedNodeRef = useRef<HTMLDivElement | null>(null);
 
   const refreshTree = useCallback(async () => {
     const requestId = ++refreshRequest.current;
     if (!workspacePath) {
+      loadedWorkspacePath.current = null;
       setLocalTree([]);
       onExpandedPathsChange(new Set());
       setLoadError(null);
       return;
     }
+    const isInitialWorkspaceLoad = loadedWorkspacePath.current !== workspacePath;
+    if (isInitialWorkspaceLoad) onLoadingChange?.(workspacePath, true);
     try {
       const root = await readDir(workspacePath);
       if (requestId !== refreshRequest.current) return;
+      loadedWorkspacePath.current = workspacePath;
       setLocalTree([root]);
       setLoadError(null);
       onExpandedPathsChange((current) => new Set(current).add(root.path));
@@ -86,8 +93,10 @@ export default function FileExplorer({
       setLocalTree([]);
       setLoadError(String(error));
       console.error(`Failed to read workspace ${workspacePath}`, error);
+    } finally {
+      if (isInitialWorkspaceLoad) onLoadingChange?.(workspacePath, false);
     }
-  }, [onExpandedPathsChange, workspacePath]);
+  }, [onExpandedPathsChange, onLoadingChange, workspacePath]);
 
   useEffect(() => { void refreshTree(); }, [refreshTree, refreshVersion]);
 

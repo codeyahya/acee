@@ -57,7 +57,7 @@ pub async fn start_lsp(
 
     let mut child = command.spawn().map_err(|error| {
         format!(
-            "Could not start {server_name}. Ensure it is installed and available to ACEE: {error}"
+            "Could not start {server_name}. Ensure it is installed and available to ACE++: {error}"
         )
     })?;
     let stdin = child
@@ -185,13 +185,19 @@ pub fn resolve_rust_project_root(workspace_path: &str, file_path: &str) -> Resul
 }
 
 fn jdtls_command(workspace_path: &str) -> Result<Command, String> {
-    let server_dir = dirs::data_local_dir()
-        .ok_or_else(|| {
-            "Could not locate the local application data directory for JDT LS.".to_string()
-        })?
-        .join("ACEE")
+    let local_data_dir = dirs::data_local_dir().ok_or_else(|| {
+        "Could not locate the local application data directory for JDT LS.".to_string()
+    })?;
+    let server_dir = local_data_dir.join("ACE++").join("servers").join("jdtls");
+    let previous_server_dir = local_data_dir
+        .join(["AC", "EE"].concat())
         .join("servers")
         .join("jdtls");
+    let server_dir = if server_dir.exists() || !previous_server_dir.exists() {
+        server_dir
+    } else {
+        previous_server_dir
+    };
     let plugins_dir = server_dir.join("plugins");
     let launcher = std::fs::read_dir(&plugins_dir)
         .map_err(|error| {
@@ -464,7 +470,7 @@ mod tests {
     #[test]
     fn resolves_rust_package_and_workspace_roots() {
         let temp_root =
-            std::env::temp_dir().join(format!("acee-rust-lsp-root-{}", std::process::id()));
+            std::env::temp_dir().join(format!("acepp-rust-lsp-root-{}", std::process::id()));
         let workspace = temp_root.join("workspace");
         let member = workspace.join("crates").join("member");
         let member_source = member.join("src").join("lib.rs");

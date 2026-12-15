@@ -12,7 +12,7 @@ export default function StatusBar({ activeFile, config, lspStatus }: StatusBarPr
   return (
     <div className="status-bar flex items-center justify-between px-3">
       <div className="flex items-center gap-3 capitalize">
-        <span>Awesome Code Editor Enhanced</span>
+        <span>Awesome Code Editor++</span>
         <span>{activeFile?.language ?? 'Ready'}</span>
         {activeFile && <span>UTF-8</span>}
       </div>

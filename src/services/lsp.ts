@@ -282,7 +282,7 @@ export class LspClient {
     this.serverStarted = true;
     await this.requestRaw('initialize', {
       processId: null,
-      clientInfo: { name: 'ACEE', version: '0.1.0' },
+      clientInfo: { name: 'ACE++', version: '0.1.0' },
       rootUri: this.rootUri,
       rootPath: this.projectRootPath,
       capabilities: {

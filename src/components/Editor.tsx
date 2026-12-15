@@ -1,4 +1,4 @@
-/** @file Editor.tsx — Monaco editor and ACEE editor theme registry. */
+/** @file Editor.tsx — Monaco editor and ACE++ editor theme registry. */
 import { useCallback, useEffect, useRef } from 'react';
 import MonacoEditor, { loader, type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
@@ -283,7 +283,7 @@ export default function Editor({
   const searchNavigationRef = useRef(searchNavigation);
   const appliedSearchNavigationRef = useRef<number | null>(null);
   const editorModelUri = file
-    ? monaco.Uri.file(file.path).with({ query: isolatedModel ? 'acee-split-right' : '' }).toString()
+    ? monaco.Uri.file(file.path).with({ query: isolatedModel ? 'acepp-split-right' : '' }).toString()
     : null;
   callbacks.current = { fileId: file?.id, onContentChange, onCursorChange };
   searchNavigationRef.current = searchNavigation;
@@ -370,7 +370,7 @@ export default function Editor({
             code: typeof entry.code === 'string' || typeof entry.code === 'number' ? String(entry.code) : undefined,
           }];
         });
-        models.forEach((model) => monaco.editor.setModelMarkers(model, 'acee-lsp', markers));
+        models.forEach((model) => monaco.editor.setModelMarkers(model, 'acepp-lsp', markers));
       });
       await client.openDocument(uri, file.content, file.language);
     })().catch((error: unknown) => {
@@ -389,7 +389,7 @@ export default function Editor({
       }
       monaco.editor.getModels()
         .filter((model) => getLspDocumentUri(model) === uri)
-        .forEach((model) => monaco.editor.setModelMarkers(model, 'acee-lsp', []));
+        .forEach((model) => monaco.editor.setModelMarkers(model, 'acepp-lsp', []));
     };
   }, [file?.path, file?.language, manageLspDocument, workspacePath]);
 

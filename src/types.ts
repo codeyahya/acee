@@ -1,4 +1,4 @@
-// Shared TypeScript interfaces for ACEE
+// Shared TypeScript interfaces for ACE++
 // @author cline
 
 export interface FileTreeNode {

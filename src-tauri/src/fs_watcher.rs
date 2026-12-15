@@ -34,7 +34,7 @@ pub fn add_watch(app_handle: AppHandle, path: String) -> Result<WatcherHandle, S
     let app_clone = app_handle.clone();
     let path_clone = path.clone();
     thread::Builder::new()
-        .name("acee-file-watcher".to_string())
+        .name("acepp-file-watcher".to_string())
         .spawn(move || {
             for res in rx {
                 match res {

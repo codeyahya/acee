@@ -1,4 +1,4 @@
-/* ACEE global styles */
+/* ACE++ global styles */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -133,7 +133,26 @@ html, body, #root {
   box-shadow: rgba(0,0,0, .1) 0px 8px 24px;
 }
 
-.menu-dropdown button {
+.menu-entry {
+  position: relative;
+}
+
+.menu-submenu {
+  position: absolute;
+  top: -5px;
+  left: calc(100% + 4px);
+  z-index: 41;
+  min-width: 260px;
+  max-width: 480px;
+  padding: 5px;
+  border: 1px solid #383838;
+  border-radius: 5px;
+  background: #202020;
+  box-shadow: rgba(0, 0, 0, .1) 0 8px 24px;
+}
+
+.menu-dropdown button,
+.menu-submenu button {
   display: flex;
   width: 100%;
   align-items: center;
@@ -149,11 +168,13 @@ html, body, #root {
   cursor: pointer;
 }
 
-.menu-dropdown button:hover:not(:disabled) {
+.menu-dropdown button:hover:not(:disabled),
+.menu-submenu button:hover:not(:disabled) {
   background: #343434;
 }
 
-.menu-dropdown button:disabled {
+.menu-dropdown button:disabled,
+.menu-submenu button:disabled {
   color: #777;
   cursor: default;
 }
@@ -258,6 +279,37 @@ html, body, #root {
   min-width: 0;
   position: relative;
   background: var(--surface);
+}
+
+.opening-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  color: var(--foreground);
+  font-size: 13px;
+  pointer-events: all;
+}
+
+.opening-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid color-mix(in srgb, var(--foreground) 25%, transparent) !important;
+  border-top-color: var(--accent, #ec4899) !important;
+  border-radius: 50%;
+  animation: opening-spinner-rotation 0.75s linear infinite;
+}
+
+@keyframes opening-spinner-rotation {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening-spinner { animation-duration: 1.8s; }
 }
 
 .tab-bar {
@@ -1208,6 +1260,7 @@ button {
 .titlebar-run,
 .titlebar-settings,
 .menu-dropdown button,
+.menu-submenu button,
 .tab,
 .tab.active,
 .tab-close,
@@ -1232,6 +1285,7 @@ button {
 .titlebar-run:hover:not(:disabled),
 .titlebar-settings:hover,
 .menu-dropdown button:hover:not(:disabled),
+.menu-submenu button:hover:not(:disabled),
 .tab:hover,
 .tab-close:hover,
 .explorer-context-menu button:hover,
@@ -1243,11 +1297,13 @@ button {
 }
 
 .menu-dropdown,
+.menu-submenu,
 .explorer-context-menu {
   background: var(--panel);
 }
 
 .menu-dropdown button:disabled,
+.menu-submenu button:disabled,
 .menu-shortcut,
 .breadcrumb,
 .welcome-screen p,

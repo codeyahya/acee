@@ -38,13 +38,13 @@ import {
 } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Play, Settings as SettingsIcon, X } from "lucide-react";
+import { ChevronRight, Play, Settings as SettingsIcon, X } from "lucide-react";
 import {
   getLspLanguageId,
   subscribeLspStatus,
   type LspStatus,
 } from "../services/lsp";
-import logo from "../assets/icons/ACEE.png";
+import logo from "../assets/icons/ACEpp.png";
 
 const MIN_SIDEBAR_WIDTH = 180;
 const MAX_SIDEBAR_WIDTH = 480;
@@ -182,7 +182,7 @@ function mergeExternalChanges(
   const conflictEnd = Math.max(localChange.end, diskChange.end);
   return [
     ...base.slice(0, conflictStart),
-    "<<<<<<< ACEE unsaved changes",
+    "<<<<<<< ACE++ unsaved changes",
     ...localChange.replacement,
     "||||||| original file",
     ...base.slice(conflictStart, conflictEnd),
@@ -201,7 +201,7 @@ export default function AppLayout({
   onConfigChange: (cfg: AppConfig) => Promise<void>;
 }) {
   const isBlankWindow =
-    new URLSearchParams(window.location.search).get("aceeBlankWindow") === "1";
+    new URLSearchParams(window.location.search).get("aceppBlankWindow") === "1";
   const [workspacePath, setWorkspacePath] = useState<string | null>(() =>
     isBlankWindow ? null : config.workspaces.lastWorkspace,
   );
@@ -213,6 +213,9 @@ export default function AppLayout({
   );
   const [contentChangeVersion, setContentChangeVersion] = useState(0);
   const [filesystemChangeVersion, setFilesystemChangeVersion] = useState(0);
+  const [openingOperations, setOpeningOperations] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [activeFileId, setActiveFileId] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<string | null>(() =>
     isBlankWindow ? null : (config.session.selectedNode ?? null),
@@ -239,6 +242,7 @@ export default function AppLayout({
     config.ui.terminalHeight,
   );
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const [isMaximized, setIsMaximized] = useState(false);
   const [helpDialog, setHelpDialog] = useState<"shortcuts" | "about" | null>(
     null,
@@ -282,6 +286,20 @@ export default function AppLayout({
     },
     [],
   );
+  const setOpeningOperation = useCallback((key: string, isOpening: boolean) => {
+    setOpeningOperations((current) => {
+      const next = new Set(current);
+      if (isOpening) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
+  const handleWorkspaceLoadingChange = useCallback(
+    (path: string, isLoading: boolean) => {
+      setOpeningOperation(`folder:${path}`, isLoading);
+    },
+    [setOpeningOperation],
+  );
   const refreshFilesystemAfterTerminalCommand = useCallback(() => {
     window.setTimeout(
       () => setFilesystemChangeVersion((version) => version + 1),
@@ -290,12 +308,15 @@ export default function AppLayout({
   }, []);
 
   const activeFile = openFiles.find((f) => f.id === activeFileId) ?? null;
+  const openingOperation = Array.from(openingOperations).slice(-1)[0];
+  const openingPath = openingOperation?.slice(openingOperation.indexOf(":") + 1);
+  const openingName = openingPath?.split(/[\\/]/).filter(Boolean).pop();
   const activeTabTitle = activeFile
     ? activeFile.path.split(/[\\/]/).filter(Boolean).pop() || activeFile.name
     : null;
   const nativeWindowTitle = activeTabTitle
-    ? `${activeTabTitle} - ACEE`
-    : "Awesome Code Editor Enhanced";
+    ? `${activeTabTitle} - ACE++`
+    : "Awesome Code Editor++";
   const splitFile = openFiles.find((f) => f.id === splitFileId) ?? null;
   const themeColors = getThemeColors(config.theme);
   openFilesRef.current = openFiles;
@@ -540,6 +561,7 @@ export default function AppLayout({
       }
       if (openingPaths.current.has(path)) return null;
       openingPaths.current.add(path);
+      setOpeningOperation(`file:${path}`, true);
       const id = `${path}-${Date.now()}`;
       try {
         const result = await readFile(path);
@@ -564,9 +586,10 @@ export default function AppLayout({
         return null;
       } finally {
         openingPaths.current.delete(path);
+        setOpeningOperation(`file:${path}`, false);
       }
     },
-    [updateOpenFiles],
+    [setOpeningOperation, updateOpenFiles],
   );
 
   const handleOpenSearchMatch = useCallback(
@@ -850,6 +873,38 @@ export default function AppLayout({
     },
     [config, onConfigChange],
   );
+
+  const openRecentWorkspace = useCallback((path: string) => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("aceppBlankWindow", "1");
+      url.searchParams.set("aceppWorkspace", path);
+      const newWindow = new WebviewWindow(`acepp-${crypto.randomUUID()}`, {
+        url: url.toString(),
+        title: path.split(/[\\/]/).filter(Boolean).pop() || "ACE++",
+        width: 1200,
+        height: 800,
+        decorations: false,
+        resizable: true,
+      });
+      void newWindow.once("tauri://error", (event) => {
+        console.error("Could not open recent workspace", event.payload);
+        window.alert(`Could not open workspace: ${String(event.payload)}`);
+      });
+      setOpenMenu(null);
+      setOpenSubmenu(null);
+    } catch (error) {
+      console.error(`Could not open recent workspace ${path}`, error);
+      window.alert(`Could not open workspace: ${String(error)}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    const recentWorkspace = new URLSearchParams(window.location.search).get("aceppWorkspace");
+    if (!sessionRestored || !recentWorkspace || launchPathsHandledRef.current) return;
+    launchPathsHandledRef.current = true;
+    void handleOpenWorkspace(recentWorkspace);
+  }, [handleOpenWorkspace, sessionRestored]);
 
   useEffect(() => {
     const openSearch = (event: KeyboardEvent) => {
@@ -1511,10 +1566,10 @@ export default function AppLayout({
   const openNewWindow = useCallback(() => {
     try {
       const url = new URL(window.location.href);
-      url.searchParams.set("aceeBlankWindow", "1");
-      const newWindow = new WebviewWindow(`acee-${crypto.randomUUID()}`, {
+      url.searchParams.set("aceppBlankWindow", "1");
+      const newWindow = new WebviewWindow(`acepp-${crypto.randomUUID()}`, {
         url: url.toString(),
-        title: "ACEE",
+        title: "Awesome Code Editor++",
         width: 1200,
         height: 800,
         decorations: false,
@@ -1522,7 +1577,7 @@ export default function AppLayout({
       });
       void newWindow
         .once("tauri://error", (event) => {
-          console.error("Could not create a new ACEE window", event.payload);
+          console.error("Could not create a new ACE++ window", event.payload);
           window.alert(`Could not open a new window: ${String(event.payload)}`);
         })
         .catch((error) =>
@@ -1530,7 +1585,7 @@ export default function AppLayout({
         );
       setOpenMenu(null);
     } catch (error) {
-      console.error("Could not open a new ACEE window", error);
+      console.error("Could not open a new ACE++ window", error);
       window.alert(`Could not open a new window: ${String(error)}`);
     }
   }, []);
@@ -1542,6 +1597,7 @@ export default function AppLayout({
       shortcut?: string;
       disabled?: boolean;
       action: () => void;
+      submenu?: Array<{ label: string; title?: string; disabled?: boolean; action: () => void }>;
     }>;
   }> = [
     {
@@ -1565,6 +1621,17 @@ export default function AppLayout({
           action: () => {
             void openWorkspaceFromPicker();
           },
+        },
+        {
+          label: "Open Recent",
+          action: () => setOpenSubmenu((current) => current === "Open Recent" ? null : "Open Recent"),
+          submenu: config.workspaces.recent.length > 0
+            ? config.workspaces.recent.map((path) => ({
+                label: path.split(/[\\/]/).filter(Boolean).pop() || path,
+                title: path,
+                action: () => openRecentWorkspace(path),
+              }))
+            : [{ label: "No recent folders", disabled: true, action: () => {} }],
         },
         { label: "Quick Open...", shortcut: "Ctrl+P", action: openFilesDialog },
         {
@@ -1719,7 +1786,7 @@ export default function AppLayout({
           },
         },
         {
-          label: "About ACEE",
+          label: "About ACE++",
           action: () => {
             setHelpDialog("about");
             setOpenMenu(null);
@@ -1791,13 +1858,13 @@ export default function AppLayout({
   useEffect(() => {
     void registerContextMenu().catch((error) => {
       console.error("Could not register the Explorer context menu", error);
-      window.alert(`Could not add ACEE to File Explorer: ${String(error)}`);
+      window.alert(`Could not add ACE++ to File Explorer: ${String(error)}`);
     });
   }, []);
 
   useEffect(() => {
     // Restore the saved session first so its async reads cannot replace files
-    // passed by Explorer when ACEE starts.
+    // passed by Explorer when ACE++ starts.
     if (!sessionRestored) return;
     if (launchPathsHandledRef.current) return;
     let cancelled = false;
@@ -1809,7 +1876,7 @@ export default function AppLayout({
       })
       .catch((error) => {
         if (cancelled) return;
-        console.error("Could not read paths passed to ACEE", error);
+        console.error("Could not read paths passed to ACE++", error);
         window.alert(`Could not open the selected item: ${String(error)}`);
       });
     return () => {
@@ -1951,6 +2018,7 @@ export default function AppLayout({
     <div
       data-theme={config.theme}
       className="app-layout flex h-screen flex-col overflow-hidden text-sm"
+      onContextMenu={(event) => event.preventDefault()}
       style={
         {
           "--sidebar-width": sidebarWidth + "px",
@@ -1985,7 +2053,7 @@ export default function AppLayout({
       >
         <nav className="titlebar-menus" aria-label="Application menu">
           <div className="logoImg w-6 h-6 mx-2 flex items-center justify-center">
-            <img src={logo} alt="ACEE Logo" className="logo w-6 h-6" />
+            <img src={logo} alt="ACE++ Logo" className="logo w-6 h-6" />
           </div>
           {menus.map((menu) => (
             <div className="titlebar-menu" key={menu.label}>
@@ -1994,29 +2062,56 @@ export default function AppLayout({
                 className={`titlebar-menu-button ${openMenu === menu.label ? "active" : ""}`}
                 aria-haspopup="menu"
                 aria-expanded={openMenu === menu.label}
-                onClick={() =>
-                  setOpenMenu((current) =>
-                    current === menu.label ? null : menu.label,
-                  )
-                }
+                onClick={() => {
+                  setOpenMenu((current) => current === menu.label ? null : menu.label);
+                  setOpenSubmenu(null);
+                }}
               >
                 {menu.label}
               </button>
               {openMenu === menu.label && (
                 <div className="menu-dropdown" role="menu">
                   {menu.items.map((item) => (
-                    <button
-                      type="button"
-                      role="menuitem"
+                    <div
+                      className="menu-entry"
                       key={item.label}
-                      disabled={item.disabled}
-                      onClick={item.action}
+                      onMouseEnter={() => item.submenu && setOpenSubmenu(item.label)}
                     >
-                      <span>{item.label}</span>
-                      {item.shortcut && (
-                        <span className="menu-shortcut">{item.shortcut}</span>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        aria-haspopup={item.submenu ? "menu" : undefined}
+                        aria-expanded={item.submenu ? openSubmenu === item.label : undefined}
+                        disabled={item.disabled}
+                        onClick={() => {
+                          if (item.submenu) item.action();
+                          else {
+                            item.action();
+                            setOpenSubmenu(null);
+                          }
+                        }}
+                      >
+                        <span>{item.label}</span>
+                        {item.shortcut && <span className="menu-shortcut">{item.shortcut}</span>}
+                        {item.submenu && <ChevronRight size={14} aria-hidden="true" />}
+                      </button>
+                      {item.submenu && openSubmenu === item.label && (
+                        <div className="menu-submenu" role="menu" aria-label={item.label}>
+                          {item.submenu.map((child, index) => (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              key={`${child.label}-${index}`}
+                              title={child.title}
+                              disabled={child.disabled}
+                              onClick={child.action}
+                            >
+                              <span>{child.label}</span>
+                            </button>
+                          ))}
+                        </div>
                       )}
-                    </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -2024,7 +2119,7 @@ export default function AppLayout({
           ))}
         </nav>
         <div className="titlebar-title">
-          {activeFile?.name ?? "Awesome Code Editor Enhanced"}
+          {activeFile?.name ?? "Awesome Code Editor++"}
         </div>
         <div className="titlebar-actions">
           <button
@@ -2117,6 +2212,7 @@ export default function AppLayout({
                   }}
                   onPathRenamed={handlePathRenamed}
                   onPathDeleted={handlePathDeleted}
+                  onLoadingChange={handleWorkspaceLoadingChange}
                 />
               </div>
             </aside>
@@ -2169,7 +2265,7 @@ export default function AppLayout({
         >
           {openFiles.length === 0 ? (
             <div className="welcome-screen">
-              <h1>Awesome Code Editor Enhanced</h1>
+              <h1>Awesome Code Editor++</h1>
               <p>Open a folder or file to start editing.</p>
               <button className="btn primary" onClick={openFilesDialog}>
                 Open File / Folder
@@ -2291,6 +2387,12 @@ export default function AppLayout({
             onFilesystemChange={refreshFilesystemAfterTerminalCommand}
             onClose={() => setShowTerminal(false)}
           />
+          {openingOperations.size > 0 && (
+            <div className="opening-overlay" role="status" aria-live="polite">
+              <span className="opening-spinner" aria-hidden="true" />
+              <span>Opening {openingName || "item"}...</span>
+            </div>
+          )}
         </main>
       </div>
 
@@ -2317,7 +2419,7 @@ export default function AppLayout({
             <p>
               {closePrompt.action === "workspace"
                 ? "Your changes have not been saved. Save them before closing the current workspace, or discard them and close."
-                : "Your changes have not been saved. Save them before closing ACEE, or discard them and close."}
+                : "Your changes have not been saved. Save them before closing ACE++, or discard them and close."}
             </p>
             <ul className="unsaved-file-list">
               {closePrompt.files.map((file) => (
@@ -2394,11 +2496,11 @@ export default function AppLayout({
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id="help-dialog-title">
-              {helpDialog === "about" ? "About ACEE" : "Keyboard Shortcuts"}
+              {helpDialog === "about" ? "About ACE++" : "Keyboard Shortcuts"}
             </h2>
             {helpDialog === "about" ? (
               <p>
-                ACEE is a lightweight desktop code editor. It is designed to be
+                ACE++ is a lightweight desktop code editor. It is designed to be
                 fast and efficient, with a focus on providing a great user
                 experience. Compared to ACE, it offers a more modern look and
                 feel, as well as a wider range of features.

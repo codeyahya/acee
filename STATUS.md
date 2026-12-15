@@ -1,4 +1,4 @@
-# ACEE — Agent Status Log
+# ACE++ — Agent Status Log
 
 Last updated: 2026-12-15
 
@@ -47,14 +47,18 @@ Last updated: 2026-12-15
 - none
 
 ## Completed (Codex)
-- Fixed startup ordering for Windows Explorer “Open with ACEE” launches: external paths are now processed after saved-session restoration, preventing the session restore from overwriting files opened from Explorer.
+- Fixed startup ordering for Windows Explorer “Open with ACE++” launches: external paths are now processed after saved-session restoration, preventing the session restore from overwriting files opened from Explorer.
 - Added the existing Windows ICO asset to Tauri's bundle icon configuration so MSI/NSIS bundling can locate an `.ico` file.
 - Added a simple GitHub README with Windows setup, build commands, and current LSP installation steps.
 - Set Windows child process flags to hide console windows for LSP servers, code execution commands, and registry registration.
 - Implemented real-time synchronization for open files in workspaces and standalone files. Stable disk reads update Monaco automatically; non-overlapping local edits are merged, and overlapping edits are preserved with conflict markers. Frontend production build and Rust cargo check pass.
 - Fixed Windows watcher event filtering to remove the `\\?\` long-path prefix before comparing OS event paths with open tab paths; frontend build and Rust check pass.
 - Added Git ignore rules for Node, Vite, Rust/Tauri build output, generated schemas, local environment files, run outputs, logs, and OS/IDE metadata.
-- Configured the native Windows window title to show the active tab name followed by `- ACEE`, with Tauri's `allow-set-title` permission; kept the custom title bar unchanged.
-- Added a File menu command to close the current workspace and open files without quitting ACEE; unsaved files can be saved, discarded, or kept open, and the cleared session will not restore on next launch.
+- Configured the native Windows window title to show the active tab name followed by `- ACE++`, with Tauri's `allow-set-title` permission; kept the custom title bar unchanged.
+- Added a File menu command to close the current workspace and open files without quitting ACE++; unsaved files can be saved, discarded, or kept open, and the cleared session will not restore on next launch.
 - Added Ctrl+B to toggle the Explorer and displayed the shortcut in the View menu.
+- Added File > Open Recent with a folder submenu; selecting a folder opens it in a separate ACE++ window. TypeScript check passes.
+- Renamed product branding, package identifiers, and the logo asset to ACE++; settings and Java language server paths migrate from the previous app data folder.
+- Updated the bundled Windows app icon from `src/assets/icons/ACEpp.png` and registered it on the ACE++ File Explorer menu; added a loading spinner while files and initial workspace trees open.
+- Disabled Chromium's native right-click menu across the app while preserving the custom Explorer context menu.
 

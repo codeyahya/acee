@@ -1,6 +1,6 @@
-# ACEE — Mini IDE / Code Editor
+# ACE++ — Mini IDE / Code Editor
 
-**Project folder:** `c:\Users\HP\Documents\Dw\CodeAfter\10_ACE_ENHANCED\acee-app`  
+**Project folder:** project root  
 **Status:** Greenfield (empty)  
 **Target:** Desktop app, fast, lightweight, "almost any language" support.
 
@@ -60,7 +60,7 @@ Goals:
 ## 4. Project Structure
 
 ```
-acee-app/
+project-root/
 ├── PROJECT_PLAN.md              <- this file (architecture & vision)
 ├── package.json
 ├── vite.config.ts
@@ -220,7 +220,7 @@ Stored in Tauri config dir:
 ## 8. Build & Run Commands
 
 ```powershell
-# From acee-app folder
+# From the project root
 npm install
 npm run dev          # or: cargo tauri dev   (dev mode with hot reload)
 cargo tauri build    # production installer (MSI/NSIS/exe)
@@ -260,7 +260,7 @@ cargo tauri build    # production installer (MSI/NSIS/exe)
 Font files are **not bundled in the repository**. The user will place them manually into:
 
 ```
-acee-app/
+project-root/
 └── src/assets/
     └── fonts/          ← EMPTY initially; user adds .ttf / .otf / .woff2 files here
         ├── Inter-*.ttf (UI display font — added by user)
@@ -337,9 +337,9 @@ Frontend LSP Client → Monaco provider (completion, hover, definition)
 | Rust | `rust-analyzer` | `rustup component add rust-analyzer` | `rust-analyzer` |
 | C / C++ | `clangd` | LLVM install | `clangd` |
 | Go | `gopls` | `go install golang.org/x/tools/gopls@latest` | `gopls serve` |
-| Java | Eclipse JDT Language Server | Install under `%LOCALAPPDATA%/ACEE/servers/jdtls` and provide Java 21+ | `java -jar <launcher> -configuration <config_win> -data <workspace-data>` |
+| Java | Eclipse JDT Language Server | Install under `%LOCALAPPDATA%/ACE++/servers/jdtls` and provide Java 21+ | `java -jar <launcher> -configuration <config_win> -data <workspace-data>` |
 
-**ACEE does not bundle language servers.** Server startup failures are surfaced in the status bar. C and C++ share a clangd process per workspace; Java uses a dedicated persistent JDT LS data directory per workspace.
+**ACE++ does not bundle language servers.** Server startup failures are surfaced in the status bar. C and C++ share a clangd process per workspace; Java uses a dedicated persistent JDT LS data directory per workspace.
 
 ### Frontend LSP Client (`src/services/lsp.ts`)
 
@@ -376,7 +376,7 @@ Frontend LSP Client → Monaco provider (completion, hover, definition)
 
 ### 14.1 Workspace vs File-Only Mode
 
-ACEE supports two ways to start:
+ACE++ supports two ways to start:
 
 | Mode | How it starts | What's shown |
 |---|---|---|
@@ -431,7 +431,7 @@ interface FileTreeNode {
 
 ## 15. File Watching (External Changes)
 
-ACEE watches the filesystem so that changes made outside the app (another editor, git checkout, build output, etc.) are reflected inside ACEE.
+ACE++ watches the filesystem so that changes made outside the app (another editor, git checkout, build output, etc.) are reflected inside ACE++.
 
 ### What is watched
 
@@ -456,8 +456,8 @@ ACEE watches the filesystem so that changes made outside the app (another editor
 
 ### Frontend behavior on external change
 
-1. **File modified externally, not dirty in ACEE:** Auto-reload content from disk, show subtle toast "File reloaded from disk".
-2. **File modified externally, dirty in ACEE:** Show dialog: "File has been modified externally. Keep your changes or reload from disk?"
+1. **File modified externally, not dirty in ACE++:** Auto-reload content from disk, show subtle toast "File reloaded from disk".
+2. **File modified externally, dirty in ACE++:** Show dialog: "File has been modified externally. Keep your changes or reload from disk?"
 3. **File deleted externally:** Tab shows strikethrough or "Deleted" badge; offer to close tab or keep (content remains in memory until closed).
 4. **Folder created/deleted/renamed under workspace:** Refresh that branch of the file tree automatically.
 

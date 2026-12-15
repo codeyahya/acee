@@ -1,4 +1,4 @@
-// Config persistence for ACEE
+// Config persistence for ACE++
 // @author cline
 
 use serde::{Deserialize, Serialize};
@@ -110,11 +110,16 @@ impl Default for AppConfig {
 }
 
 pub fn config_dir() -> Option<PathBuf> {
-    dirs::config_dir().map(|d| d.join("ACEE"))
+    dirs::config_dir().map(|d| d.join("ACE++"))
 }
 
 pub fn config_path() -> Option<PathBuf> {
     config_dir().map(|d| d.join("settings.json"))
+}
+
+fn legacy_config_dir() -> Option<PathBuf> {
+    let previous_name = ["AC", "EE"].concat();
+    dirs::config_dir().map(|directory| directory.join(previous_name))
 }
 
 pub fn load_config() -> AppConfig {
@@ -122,13 +127,29 @@ pub fn load_config() -> AppConfig {
         Some(p) => p,
         None => return AppConfig::default(),
     };
-    let legacy_path = path.with_file_name("config.json");
-    let path = if path.exists() || !legacy_path.exists() {
-        path
-    } else {
-        legacy_path
-    };
-    match fs::read_to_string(&path) {
+    let mut read_path = path.clone();
+    if !read_path.exists() {
+        let mut legacy_paths = vec![path.with_file_name("config.json")];
+        if let Some(legacy_dir) = legacy_config_dir() {
+            legacy_paths.push(legacy_dir.join("settings.json"));
+            legacy_paths.push(legacy_dir.join("config.json"));
+        }
+        if let Some(legacy_path) = legacy_paths
+            .into_iter()
+            .find(|candidate| candidate.exists())
+        {
+            if let Some(parent) = path.parent() {
+                if fs::create_dir_all(parent).is_ok() && fs::copy(&legacy_path, &path).is_ok() {
+                    read_path = path;
+                } else {
+                    read_path = legacy_path;
+                }
+            } else {
+                read_path = legacy_path;
+            }
+        }
+    }
+    match fs::read_to_string(&read_path) {
         Ok(content) => match serde_json::from_str(&content) {
             Ok(cfg) => cfg,
             Err(_) => AppConfig::default(),
