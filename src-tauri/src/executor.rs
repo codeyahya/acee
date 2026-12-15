@@ -415,6 +415,31 @@ pub async fn build_run_command(
             );
             command_if_success(shell, &compile, &run)
         }
+        "kotlin" => {
+            let kotlinc = configured_executable(runtime_paths, "kotlinc", "kotlinc")?;
+            let java = configured_executable(runtime_paths, "java", "java")?;
+            let output = format!("{file}.out.jar");
+            let compile = invocation(
+                shell,
+                &kotlinc,
+                &[
+                    file,
+                    "-include-runtime".to_string(),
+                    "-d".to_string(),
+                    output.clone(),
+                ],
+            );
+            let run = invocation(shell, &java, &["-jar".to_string(), output]);
+            command_if_success(shell, &compile, &run)
+        }
+        "swift" => {
+            let executable = configured_executable(runtime_paths, "swift", "swift")?;
+            invocation(shell, &executable, &[file])
+        }
+        "csharp" => {
+            let executable = configured_executable(runtime_paths, "dotnet", "dotnet")?;
+            invocation(shell, &executable, &["run".to_string(), "--file".to_string(), file])
+        }
         "shellscript" => {
             let executable = configured_executable(runtime_paths, "bash", "bash")?;
             invocation(shell, &executable, &[file])

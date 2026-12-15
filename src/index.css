@@ -332,7 +332,7 @@ body,
   align-items: center;
   min-width: 0;
   /* height: 34px; */
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 8%, var(--surface)) !important;
   background: var(--panel, #333333);
   overflow-x: auto;
   padding: 0 8px 0 0;
@@ -355,6 +355,7 @@ body,
   cursor: pointer;
   overflow: hidden;
   font-size: 12px;
+  border-right: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important;
 }
 
 .tab-name {
@@ -379,23 +380,20 @@ body,
 }
 
 .app-layout .tab:not(.active) {
-  border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important;
-  border-right: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important;
+  /* border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important; */
+  /* border-right: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important; */
 }
 
 .app-layout .tab:last-child {
-  border-right: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important;
+  /* border-right: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important; */
 }
 
 .app-layout .tab.active {
-  background: var(--surface, #1e1e1e);
-  border-color: #333 #333 #1e1e1e;
   border-top: 1px solid var(--prPink) !important;
-  color: #ffffff;
 }
 
 .app-layout .tab.active .tab-name {
-  color: var(--prPink);
+  /* color: var(--prPink); */
 }
 
 .tab.dirty::after {
@@ -510,7 +508,6 @@ body,
   height: var(--terminal-height, 200px);
   min-height: 100px;
   background: #0c0c0c;
-  border-top: 1px solid #333;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1259,10 +1256,6 @@ button {
 
 .explorer-context-menu .explorer-context-menu-group+.explorer-context-menu-group {
   border-top: 1px solid color-mix(in srgb, var(--prPink) 24%, var(--panel)) !important;
-}
-
-.terminal-panel {
-  border-top: 1px solid color-mix(in srgb, var(--foreground) 18%, var(--surface)) !important;
 }
 
 .editor-container .monaco-editor {

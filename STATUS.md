@@ -185,3 +185,15 @@ Last updated: 2026-12-15
 - Removed broken Devicons React imports and duplicate icon implementation, restored the Simple Icons mapping and dependency, and confirmed 
 pm run build passes.
 
+
+## In Progress
+- [codex] src-tauri/src/executor.rs — add terminal run-command handling for Kotlin, Swift, and C#
+
+
+## Completed (Codex)
+- Added Kotlin compile-and-run, Swift direct execution, and C# dotnet run branches to the terminal's active executor command builder.
+
+
+## In Progress
+- [codex] src/components/FileTypeIcon.tsx — use the Sharp icon for C# files
+

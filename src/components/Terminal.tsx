@@ -275,7 +275,7 @@ export default function Terminal({
   return (
     <div className="terminal-panel" hidden={hidden}>
       <div className="terminal-toolbar">
-        <span>{shellName.toUpperCase()}</span>
+        <span>Terminal - {shellName.toUpperCase()}</span>
         <div className="terminal-toolbar-actions">
           <button type="button" onClick={() => terminalRef.current?.clear()} title="Clear terminal" aria-label="Clear terminal">
             <Eraser size={13} aria-hidden="true" />
