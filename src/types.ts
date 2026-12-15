@@ -1,0 +1,176 @@
+// Shared TypeScript interfaces for ACEE
+// @author cline
+
+export interface FileTreeNode {
+  name: string;
+  path: string;
+  parentPath: string | null;
+  type: 'file' | 'directory';
+  depth: number;
+  children?: FileTreeNode[];
+  expanded?: boolean;
+  selected?: boolean;
+}
+
+export interface OpenFile {
+  id: string;
+  path: string;
+  name: string;
+  language: string;
+  content: string;
+  savedContent: string;
+  dirty: boolean;
+  cursor: { line: number; column: number };
+  scrollTop: number;
+  lastAccessed: number;
+}
+
+export interface AppConfig {
+  theme: 'vs' | 'vs-dark' | 'hc-black' | string;
+  fontFamily: string;
+  fontSize: number;
+  wordWrap: boolean;
+  minimap: boolean;
+  lineNumbers: boolean;
+  tabSize: number;
+  autosave: boolean;
+  languageCommands: Record<string, string>;
+  runtimePaths: Record<string, string>;
+  workspaces: {
+    lastWorkspace: string | null;
+    recent: string[];
+    maxRecent: number;
+  };
+  session: {
+    openFiles: string[];
+    activeFile: string | null;
+    expandedPaths: string[];
+    selectedNode: string | null;
+  };
+  ui: {
+    sidebarWidth: number;
+    terminalHeight: number;
+    showFullPathInTabs: boolean;
+  };
+}
+
+export interface LspSession {
+  id: string;
+  languageId: string;
+  workspacePath: string;
+  serverCommand: string;
+}
+
+export interface ExecOutput {
+  execId: string;
+  stream: 'stdout' | 'stderr';
+  line: string;
+  timestamp: number;
+}
+
+export interface ExecExit {
+  execId: string;
+  code: number | null;
+  durationMs: number;
+}
+
+export interface FsFileChanged {
+  path: string;
+  changeType: 'create' | 'modify' | 'delete' | 'rename';
+  oldPath?: string;
+}
+
+export interface FsTreeChanged {
+  rootPath: string;
+  changes: Array<{
+    type: 'create' | 'modify' | 'delete' | 'rename';
+    path: string;
+    oldPath?: string;
+  }>;
+}
+
+export type LanguageId = string;
+
+export const DEFAULT_CONFIG: AppConfig = {
+  theme: 'vs-dark',
+  fontFamily: "'JetBrains Mono NFM', 'Consolas', monospace",
+  fontSize: 14,
+  wordWrap: true,
+  minimap: true,
+  lineNumbers: true,
+  tabSize: 4,
+  autosave: false,
+  languageCommands: {
+    '.py': 'python "{file}"',
+    '.js': 'node "{file}"',
+    '.ts': 'npx ts-node "{file}"',
+    '.rs': 'rustc "{file}" -o "{out}" && "{out}"',
+    '.cpp': 'g++ "{file}" -o "{out}" && "{out}"',
+    '.go': 'go run "{file}"',
+    '.java': 'javac "{file}" && java "{class}"',
+    '.sh': 'bash "{file}"',
+    '.ps1': 'powershell -File "{file}"',
+    '.html': 'start "" "{file}"',
+  },
+  runtimePaths: {},
+  workspaces: {
+    lastWorkspace: null,
+    recent: [],
+    maxRecent: 10,
+  },
+  session: {
+    openFiles: [],
+    activeFile: null,
+    expandedPaths: [],
+    selectedNode: null,
+  },
+  ui: {
+    sidebarWidth: 280,
+    terminalHeight: 200,
+    showFullPathInTabs: false,
+  },
+};
+
+export const LANGUAGE_MAP: Record<string, LanguageId> = {
+  '.js': 'javascript',
+  '.jsx': 'javascriptreact',
+  '.ts': 'typescript',
+  '.tsx': 'typescriptreact',
+  '.py': 'python',
+  '.rs': 'rust',
+  '.cpp': 'cpp',
+  '.cc': 'cpp',
+  '.cxx': 'cpp',
+  '.c': 'c',
+  '.h': 'cpp',
+  '.hpp': 'cpp',
+  '.go': 'go',
+  '.java': 'java',
+  '.html': 'html',
+  '.htm': 'html',
+  '.css': 'css',
+  '.scss': 'scss',
+  '.sass': 'scss',
+  '.json': 'json',
+  '.md': 'markdown',
+  '.xml': 'xml',
+  '.yml': 'yaml',
+  '.yaml': 'yaml',
+  '.sh': 'shellscript',
+  '.bash': 'shellscript',
+  '.ps1': 'powershell',
+  '.sql': 'sql',
+  '.rb': 'ruby',
+  '.php': 'php',
+  '.swift': 'swift',
+  '.kt': 'kotlin',
+  '.dart': 'dart',
+  '.lua': 'lua',
+  '.r': 'r',
+  '.vue': 'vue',
+};
+
+export function getLanguageId(path: string): LanguageId {
+  const ext = path.toLowerCase().substring(path.lastIndexOf('.'));
+  return LANGUAGE_MAP[ext] || 'plaintext';
+}

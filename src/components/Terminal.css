@@ -1,0 +1,43 @@
+.terminal-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.terminal-toolbar-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.terminal-toolbar-actions button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.terminal-toolbar-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.terminal-emulator {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 6px 8px;
+  background: var(--surface, #0c0c0c);
+}
+
+.terminal-emulator .xterm {
+  height: 100%;
+}
