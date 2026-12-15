@@ -1,4 +1,4 @@
-  # ACEE
+<h1><img src="src/assets/icons/ACEE.png" alt="ACEE logo" width="40" /> ACEE</h1>
 
   ACEE is a desktop code editor for Windows. It uses Monaco, the editor also used by Visual Studio Code. It has tabs, a file explorer, a terminal, file watching, and code running tools.
 
