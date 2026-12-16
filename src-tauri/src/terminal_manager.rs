@@ -310,6 +310,7 @@ pub async fn set_terminal_directory(
 }
 
 pub async fn run_code(
+    app: &AppHandle,
     state: &Arc<AsyncMutex<TerminalManager>>,
     session_id: &str,
     file_path: &str,
@@ -317,13 +318,22 @@ pub async fn run_code(
     runtime_paths: &HashMap<String, String>,
 ) -> Result<(), String> {
     let shell_kind = get_session(state, session_id).await?.shell_kind;
-    let command =
-        executor::build_run_command(file_path, language, runtime_paths, shell_kind).await?;
+
+    let command = executor::build_run_command(
+        app,
+        file_path,
+        language,
+        runtime_paths,
+        shell_kind,
+    )
+    .await?;
+
     let line_ending = if shell_kind == ShellKind::PowerShell {
         "\r"
     } else {
         "\n"
     };
+
     write_terminal(
         state,
         session_id,

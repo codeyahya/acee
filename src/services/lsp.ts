@@ -9,7 +9,7 @@ import {
   type LspMessage,
 } from './tauri';
 
-export type LspLanguageId = 'python' | 'cpp' | 'rust' | 'go' | 'java' | 'csharp' | 'kotlin' | 'swift';
+export type LspLanguageId = 'python' | 'cpp' | 'rust' | 'go' | 'java' | 'csharp' | 'kotlin' | 'swift' | 'ruby';
 
 export interface LspStatus {
   languageId: LspLanguageId;
@@ -47,6 +47,7 @@ const serverNames: Record<LspLanguageId, string> = {
   csharp: 'OmniSharp',
   kotlin: 'Kotlin Language Server',
   swift: 'SourceKit-LSP',
+  ruby: 'Ruby LSP',
 };
 
 function emitStatus(status: LspStatus) {
@@ -63,6 +64,7 @@ export function getLspLanguageId(languageId: string): LspLanguageId | null {
     case 'csharp':
     case 'kotlin':
     case 'swift':
+    case 'ruby':
       return languageId;
     case 'c':
       return 'cpp';

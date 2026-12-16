@@ -286,7 +286,7 @@ export default function FileExplorer({
       <div key={node.path}>
         <div
           ref={isSelected ? selectedNodeRef : undefined}
-          className={`explorer-node group flex h-7 cursor-pointer items-center gap-1 pr-2 ${isSelected ? 'selected' : ''}`}
+          className={`explorer-node group flex h-7 cursor-pointer items-center gap-2 pr-2 ${isSelected ? 'selected' : ''}`}
           style={{ paddingLeft: 8 + node.depth * 14 }}
           role="treeitem"
           aria-expanded={isDirectory ? isExpanded : undefined}

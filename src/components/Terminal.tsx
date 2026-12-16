@@ -77,12 +77,12 @@ export default function Terminal({
       cursorBlink: true,
       convertEol: true,
       fontFamily: config.fontFamily,
-      fontSize: 12,
+      fontSize: 14,
       scrollback: 10000,
       theme: {
         ...colors.ansi,
         background: colors.background,
-        foreground: colors.foreground,
+        foreground: colors.accent,
         cursor: colors.accent,
         selectionBackground: colors.selection,
       },
@@ -137,7 +137,7 @@ export default function Terminal({
     terminal.options.theme = {
       ...colors.ansi,
       background: colors.background,
-      foreground: colors.foreground,
+      foreground: colors.foreground,  
       cursor: colors.accent,
       selectionBackground: colors.selection,
     };

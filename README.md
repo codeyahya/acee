@@ -57,6 +57,16 @@
 
   [gopls installation guide](https://go.dev/gopls/)
 
+  ### Ruby
+
+  Install Ruby, then install the Ruby LSP server:
+
+  ```powershell
+  gem install ruby-lsp
+  ```
+
+  Make sure `ruby-lsp` is available on your `PATH`. ACE++ starts `ruby-lsp` over stdio.
+
   ### Java
 
   ACE++ needs Java and Eclipse JDT Language Server. Install Java 21 or newer and make sure `java` works in a new terminal.

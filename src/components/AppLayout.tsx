@@ -1,6 +1,8 @@
 // AppLayout — main shell: sidebar, tabs, editor, terminal, statusbar
 // @author cline
 
+// customized from app
+
 import {
   useState,
   useEffect,
@@ -376,6 +378,16 @@ export default function AppLayout({
       return;
     }
 
+    const restoreSafetyTimer = window.setTimeout(() => {
+      if (!cancelled && !sessionRestoredRef.current) {
+        sessionRestoredRef.current = true;
+        setSessionRestored(true);
+        window.alert(
+          "ACE++ took too long to restore your session and will start with an empty workspace.",
+        );
+      }
+    }, 10000);
+
     const storedPaths = [...new Set(config.session.openFiles ?? [])];
     void Promise.all(
       storedPaths.map(async (path, index) => {
@@ -438,6 +450,7 @@ export default function AppLayout({
 
     return () => {
       cancelled = true;
+      window.clearTimeout(restoreSafetyTimer);
     };
   }, []);
 
@@ -674,7 +687,12 @@ export default function AppLayout({
       .filter((file) => file.dirty)
       .map((file) =>
         window.setTimeout(() => {
-          void handleSaveFile(file.id);
+          void handleSaveFile(file.id).catch((error: unknown) => {
+            console.error(`Autosave failed for ${file.path}`, error);
+            window.alert(
+              `Autosave failed for ${file.name}: ${String(error)}`,
+            );
+          });
         }, 700),
       );
     return () => timers.forEach((timer) => window.clearTimeout(timer));

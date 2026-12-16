@@ -5,7 +5,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex;
@@ -29,6 +29,36 @@ impl LspManager {
     }
 }
 
+fn resolve_bundled_clangd(app: &AppHandle) -> Result<PathBuf, String> {
+    let raw_resource_dir = app
+        .path()
+        .resource_dir()
+        .map_err(|error| format!("Could not locate ACE resources: {error}"))?;
+
+    let resource_dir = PathBuf::from(
+        raw_resource_dir
+            .to_string_lossy()
+            .strip_prefix(r"\\?\")
+            .unwrap_or(&raw_resource_dir.to_string_lossy()),
+    );
+
+    let clangd = resource_dir
+        .join("toolchains")
+        .join("windows-x64")
+        .join("clangd")
+        .join("bin")
+        .join("clangd.exe");
+
+    if !clangd.is_file() {
+        return Err(format!(
+            "ACE bundled clangd not found: {}",
+            clangd.display()
+        ));
+    }
+
+    Ok(clangd)
+}
+
 pub async fn start_lsp(
     app: AppHandle,
     state: &Arc<Mutex<LspManager>>,
@@ -41,7 +71,7 @@ pub async fn start_lsp(
         return Ok(session_id.to_string());
     }
 
-    let (mut command, server_name) = server_command(language_id, workspace_path)?;
+    let (mut command, server_name) = server_command(&app, language_id, workspace_path)?;
 
     command
         .current_dir(workspace_path)
@@ -101,6 +131,7 @@ pub async fn start_lsp(
 }
 
 fn server_command(
+    app: &AppHandle,
     language_id: &str,
     workspace_path: &str,
 ) -> Result<(Command, &'static str), String> {
@@ -117,17 +148,23 @@ fn server_command(
             }
         }
         "c" | "cpp" => {
-            let clangd = if cfg!(target_os = "windows") {
-                let installed = PathBuf::from(r"C:\Program Files\LLVM\bin\clangd.exe");
-                if installed.is_file() {
-                    installed
-                } else {
-                    PathBuf::from("clangd")
+            let mut command = if cfg!(target_os = "windows") {
+                let clangd = resolve_bundled_clangd(app)?;
+                let gcc_bin_dir = clangd
+                    .parent() // .../clangd/bin
+                    .and_then(|p| p.parent()) // .../clangd
+                    .and_then(|p| p.parent()) // .../windows-x64
+                    .map(|p| p.join("gcc").join("bin"));
+
+                let mut cmd = Command::new(clangd);
+                if let Some(bin_dir) = gcc_bin_dir {
+                    let gcc_glob = bin_dir.join("g*.exe");
+                    cmd.arg(format!("--query-driver={}", gcc_glob.display()));
                 }
+                cmd
             } else {
-                PathBuf::from("clangd")
+                Command::new("clangd")
             };
-            let mut command = Command::new(clangd);
             command.arg("--background-index");
             command
         }
@@ -139,11 +176,30 @@ fn server_command(
         }
         "java" => jdtls_command(workspace_path)?,
         "csharp" => {
-            let mut command = Command::new("OmniSharp");
-            command.arg("--languageserver");
+            let command = Command::new("csharp-ls");
+            // command.args(["--stdio", "--language-server"]);
             command
         }
-        "kotlin" => Command::new("kotlin-language-server"),
+        "kotlin" => {
+            if cfg!(windows) {
+                let mut command = Command::new("cmd.exe");
+                command.args(["/D", "/S", "/C", "intellij-server --stdio"]);
+                command
+            } else {
+                let mut command = Command::new("intellij-server");
+                command.arg("--stdio");
+                command
+            }
+        }
+        "ruby" => {
+            if cfg!(windows) {
+                let mut command = Command::new("cmd.exe");
+                command.args(["/D", "/S", "/C", "ruby-lsp"]);
+                command
+            } else {
+                Command::new("ruby-lsp")
+            }
+        }
         "swift" => Command::new("sourcekit-lsp"),
         _ => return Err(format!("No LSP server is configured for {language_id}.")),
     };
@@ -157,6 +213,7 @@ fn server_command(
         "csharp" => "OmniSharp",
         "kotlin" => "Kotlin Language Server",
         "swift" => "SourceKit-LSP",
+        "ruby" => "Ruby LSP",
         _ => unreachable!("unsupported language returned above"),
     };
     Ok((command, server_name))
@@ -199,15 +256,6 @@ fn jdtls_command(workspace_path: &str) -> Result<Command, String> {
         "Could not locate the local application data directory for JDT LS.".to_string()
     })?;
     let server_dir = local_data_dir.join("ACE++").join("servers").join("jdtls");
-    let previous_server_dir = local_data_dir
-        .join(["AC", "EE"].concat())
-        .join("servers")
-        .join("jdtls");
-    let server_dir = if server_dir.exists() || !previous_server_dir.exists() {
-        server_dir
-    } else {
-        previous_server_dir
-    };
     let plugins_dir = server_dir.join("plugins");
     let launcher = std::fs::read_dir(&plugins_dir)
         .map_err(|error| {

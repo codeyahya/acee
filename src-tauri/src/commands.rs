@@ -371,6 +371,7 @@ pub async fn terminal_set_directory(
 
 #[tauri::command]
 pub async fn terminal_run_code(
+    app: AppHandle,
     state: State<'_, AppTerminalManager>,
     session_id: String,
     file_path: String,
@@ -378,6 +379,7 @@ pub async fn terminal_run_code(
 ) -> Result<(), String> {
     let config = config::load_config();
     run_code_in_terminal(
+        &app,
         &state.0,
         &session_id,
         &file_path,
@@ -465,15 +467,7 @@ pub async fn write_ui_source(component_name: String, source: String) -> Result<(
 
 fn ui_source_path(component_name: &str) -> Result<std::path::PathBuf, String> {
     const COMPONENTS: &[&str] = &[
-        "AppLayout",
-        "Editor",
-        "FileExplorer",
-        "TabBar",
-        "Terminal",
-        "StatusBar",
-        "Settings",
-        "FileSearch",
-        "CustomizeUI",
+        "index",
     ];
     if !cfg!(debug_assertions) {
         return Err("UI source editing is available only in development builds".to_string());
@@ -486,8 +480,7 @@ fn ui_source_path(component_name: &str) -> Result<std::path::PathBuf, String> {
         .ok_or_else(|| "Could not locate the application source directory".to_string())?;
     let path = app_root
         .join("src")
-        .join("components")
-        .join(format!("{component_name}.tsx"));
+        .join(format!("{component_name}.css"));
     if !path.is_file() {
         return Err(format!("UI source file is unavailable: {}", path.display()));
     }

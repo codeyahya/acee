@@ -1,8 +1,8 @@
 // Code execution backend — spawn process, stream stdout/stderr, kill
 // @author cline
 
-use std::path::PathBuf;
-use tauri::{AppHandle, Emitter, State};
+use std::path::{Path, PathBuf};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::io::AsyncBufReadExt;
 use tokio::process::Command;
 
@@ -25,6 +25,73 @@ impl ActiveProcesses {
     }
 }
 
+#[derive(Clone, Debug)]
+struct GccToolchain {
+    bin_dir: PathBuf,
+    gcc: PathBuf,
+    gpp: PathBuf,
+}
+
+impl GccToolchain {
+    fn resolve(app_handle: &AppHandle) -> Result<Self, String> {
+        let raw_resource_dir = app_handle
+            .path()
+            .resource_dir()
+            .map_err(|e| format!("Could not locate ACE resources: {e}"))?;
+
+        // Strip the Windows verbatim path prefix (\\?\) so MinGW GCC can locate cc1
+        let resource_dir = PathBuf::from(
+            raw_resource_dir
+                .to_string_lossy()
+                .strip_prefix(r"\\?\")
+                .unwrap_or(&raw_resource_dir.to_string_lossy()),
+        );
+
+        let bin_dir = resource_dir
+            .join("toolchains")
+            .join("windows-x64")
+            .join("gcc")
+            .join("bin");
+
+        let gcc = bin_dir.join("gcc.exe");
+        let gpp = bin_dir.join("g++.exe");
+
+        for executable in [&gcc, &gpp] {
+            if !executable.is_file() {
+                return Err(format!(
+                    "ACE bundled compiler not found: {}",
+                    executable.display()
+                ));
+            }
+        }
+
+        Ok(Self { bin_dir, gcc, gpp })
+    }
+
+    fn compiler(&self, language: &str) -> Option<&Path> {
+        match language {
+            "c" => Some(&self.gcc),
+            "cpp" => Some(&self.gpp),
+            _ => None,
+        }
+    }
+
+    fn prepend_to_path(&self) -> Result<std::ffi::OsString, String> {
+        prepend_path(&self.bin_dir)
+    }
+}
+
+fn prepend_path(directory: &Path) -> Result<std::ffi::OsString, String> {
+    let mut paths = vec![directory.to_path_buf()];
+
+    if let Some(existing) = std::env::var_os("PATH") {
+        paths.extend(std::env::split_paths(&existing));
+    }
+
+    std::env::join_paths(paths)
+        .map_err(|error| format!("Could not configure bundled toolchain PATH: {error}"))
+}
+
 pub async fn execute_code(
     app_handle: AppHandle,
     state: State<'_, crate::commands::AppProcesses>,
@@ -33,15 +100,39 @@ pub async fn execute_code(
     exec_id: &str,
 ) -> Result<String, String> {
     let config = crate::config::load_config();
-    let output_path = format!(
-        "{}.out{}",
-        file_path,
-        if cfg!(target_os = "windows") {
-            ".exe"
-        } else {
-            ""
+
+    // Preserve configured runtimes for every language.
+    let mut runtime_paths = config.runtime_paths.clone();
+
+    // Only C and C++ use ACE's bundled GCC toolchain on Windows.
+
+    #[cfg(windows)]
+    let gcc_toolchain = if matches!(language, "c" | "cpp") {
+        Some(GccToolchain::resolve(&app_handle)?)
+    } else {
+        None
+    };
+
+    #[cfg(not(windows))]
+    let gcc_toolchain: Option<GccToolchain> = None;
+
+    if let Some(toolchain) = &gcc_toolchain {
+        if let Some(compiler) = toolchain.compiler(language) {
+            let key = if language == "c" { "gcc" } else { "g++" };
+
+            runtime_paths.insert(key.to_string(), compiler.to_string_lossy().to_string());
         }
-    );
+    }
+
+    let output_path = match language {
+        "rust" | "c" | "cpp" => {
+            compiled_output_path(file_path, if cfg!(windows) { "exe" } else { "" })
+        }
+        "kotlin" => compiled_output_path(file_path, "jar"),
+        _ => PathBuf::from(format!("{}.out", file_path)),
+    }
+    .to_string_lossy()
+    .to_string();
 
     let work_dir = PathBuf::from(file_path)
         .parent()
@@ -49,22 +140,25 @@ pub async fn execute_code(
         .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
 
     let mut cmd = if language == "python" {
-        let interpreter = resolve_python_executable(&config.runtime_paths).await?;
+        let interpreter = resolve_python_executable(&runtime_paths).await?;
         let mut command = Command::new(interpreter);
         command.arg(file_path);
         command
     } else {
-        let template = command_for_language(language, &config.runtime_paths)
+        let template = command_for_language(language, &runtime_paths)
             .ok_or_else(|| format!("Running {language} files is not configured"))?;
+
         let command_str = template
             .replace("{file}", &shell_quote(file_path))
             .replace("{out}", &shell_quote(&output_path))
             .replace("{class}", &shell_quote(&file_path_standalone(file_path)));
+
         let mut command = if cfg!(target_os = "windows") {
             Command::new("cmd")
         } else {
             Command::new("sh")
         };
+
         command
             .arg(if cfg!(target_os = "windows") {
                 "/C"
@@ -72,22 +166,27 @@ pub async fn execute_code(
                 "-c"
             })
             .arg(command_str);
+
         command
     };
+
+    #[cfg(windows)]
+    if let Some(toolchain) = &gcc_toolchain {
+        cmd.env("PATH", toolchain.prepend_to_path()?);
+    }
 
     cmd.current_dir(&work_dir)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
-    // Keep the child command window inside ACE++'s output panel instead of
-    // opening a separate Windows console.
     #[cfg(windows)]
     cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
 
     let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+
     let stdout = child.stdout.take().ok_or("Failed to capture stdout")?;
     let stderr = child.stderr.take().ok_or("Failed to capture stderr")?;
-    // Store child in state for kill support
+
     {
         let mut guard = state.0.lock().await;
         guard.0.insert(
@@ -96,12 +195,13 @@ pub async fn execute_code(
         );
     }
 
-    // Stream stdout
     let out_exec = exec_id.to_string();
     let out_app = app_handle.clone();
+
     tokio::spawn(async move {
         let reader = tokio::io::BufReader::new(stdout);
         let mut lines = reader.lines();
+
         while let Ok(Some(line)) = lines.next_line().await {
             let _ = out_app.emit(
                 "ace:exec-output",
@@ -115,12 +215,13 @@ pub async fn execute_code(
         }
     });
 
-    // Stream stderr
     let err_exec = exec_id.to_string();
     let err_app = app_handle.clone();
+
     tokio::spawn(async move {
         let reader = tokio::io::BufReader::new(stderr);
         let mut lines = reader.lines();
+
         while let Ok(Some(line)) = lines.next_line().await {
             let _ = err_app.emit(
                 "ace:exec-output",
@@ -134,20 +235,23 @@ pub async fn execute_code(
         }
     });
 
-    // Monitor task: wait for child exit, emit exit event, then clear from state
     let mon_exec = exec_id.to_string();
     let mon_app = app_handle;
     let mon_state = std::sync::Arc::clone(&state.0);
+
     tokio::spawn(async move {
         let child_opt = {
             let guard = mon_state.lock().await;
             guard.0.get(&mon_exec).cloned()
         };
+
         if let Some(mutex_child) = child_opt {
             let started = tokio::time::Instant::now();
+
             loop {
                 let result = {
                     let mut child_slot = mutex_child.lock().await;
+
                     match child_slot.as_mut() {
                         Some(child) => match child.try_wait() {
                             Ok(Some(status)) => {
@@ -163,10 +267,14 @@ pub async fn execute_code(
                         None => Some(Ok(None)),
                     }
                 };
+
                 match result {
-                    None => tokio::time::sleep(std::time::Duration::from_millis(100)).await,
+                    None => {
+                        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                    }
                     Some(Ok(Some(status))) => {
                         mon_state.lock().await.0.remove(&mon_exec);
+
                         let _ = mon_app.emit(
                             "ace:exec-exit",
                             serde_json::json!({
@@ -175,6 +283,7 @@ pub async fn execute_code(
                                 "durationMs": started.elapsed().as_millis(),
                             }),
                         );
+
                         break;
                     }
                     Some(Ok(None)) => {
@@ -312,11 +421,45 @@ fn python_path_from_probe(output: std::process::Output, launcher: &str) -> Resul
     Ok(executable)
 }
 
+fn compiled_output_path(file_path: &str, extension: &str) -> PathBuf {
+    let mut output = PathBuf::from(file_path);
+    output.set_extension(extension);
+    output
+}
+
 pub async fn build_run_command(
+    app_handle: &AppHandle,
     file_path: &str,
     language: &str,
     runtime_paths: &std::collections::HashMap<String, String>,
     shell: ShellKind,
+) -> Result<String, String> {
+    #[cfg(windows)]
+    let toolchain = if matches!(language, "c" | "cpp") {
+        Some(GccToolchain::resolve(app_handle)?)
+    } else {
+        None
+    };
+
+    #[cfg(not(windows))]
+    let toolchain: Option<GccToolchain> = None;
+
+    build_run_command_internal(
+        file_path,
+        language,
+        runtime_paths,
+        shell,
+        toolchain.as_ref(),
+    )
+    .await
+}
+
+async fn build_run_command_internal(
+    file_path: &str,
+    language: &str,
+    runtime_paths: &std::collections::HashMap<String, String>,
+    shell: ShellKind,
+    toolchain: Option<&GccToolchain>,
 ) -> Result<String, String> {
     let path = PathBuf::from(file_path);
     if !path.is_file() {
@@ -329,6 +472,11 @@ pub async fn build_run_command(
         .parent()
         .ok_or_else(|| format!("Could not find a parent directory for {}", path.display()))?;
     let file = path.to_string_lossy().to_string();
+
+    let bundled_compiler = toolchain
+        .and_then(|toolchain| toolchain.compiler(language))
+        .map(|path| path.to_string_lossy().to_string());
+
     let command = match language {
         "python" => {
             let executable = resolve_python_executable(runtime_paths).await?;
@@ -351,40 +499,33 @@ pub async fn build_run_command(
             invocation(shell, &executable, &args)
         }
         "rust" | "c" | "cpp" => {
-            let (runtime, extension) = match language {
-                "rust" => (
-                    "rustc",
-                    if cfg!(target_os = "windows") {
-                        ".exe"
-                    } else {
-                        ""
-                    },
-                ),
-                "c" => (
-                    "gcc",
-                    if cfg!(target_os = "windows") {
-                        ".exe"
-                    } else {
-                        ""
-                    },
-                ),
-                _ => (
-                    "g++",
-                    if cfg!(target_os = "windows") {
-                        ".exe"
-                    } else {
-                        ""
-                    },
-                ),
+            let executable = match language {
+                "rust" => configured_executable(runtime_paths, "rustc", "rustc")?,
+                "c" => match &bundled_compiler {
+                    Some(path) => path.clone(),
+                    None => configured_executable(runtime_paths, "gcc", "gcc")?,
+                },
+                "cpp" => match &bundled_compiler {
+                    Some(path) => path.clone(),
+                    None => configured_executable(runtime_paths, "g++", "g++")?,
+                },
+                _ => {
+                    return Err(format!("Unsupported language: {language}"));
+                }
             };
-            let executable = configured_executable(runtime_paths, runtime, runtime)?;
-            let output = format!("{}.out{extension}", file);
+
+            let output = compiled_output_path(&file, if cfg!(windows) { "exe" } else { "" })
+                .to_string_lossy()
+                .to_string();
+
             let compile = invocation(
                 shell,
                 &executable,
                 &[file, "-o".to_string(), output.clone()],
             );
+
             let run = invocation(shell, &output, &[]);
+
             command_if_success(shell, &compile, &run)
         }
         "go" => {
@@ -418,7 +559,9 @@ pub async fn build_run_command(
         "kotlin" => {
             let kotlinc = configured_executable(runtime_paths, "kotlinc", "kotlinc")?;
             let java = configured_executable(runtime_paths, "java", "java")?;
-            let output = format!("{file}.out.jar");
+            let output = compiled_output_path(&file, "jar")
+                .to_string_lossy()
+                .to_string();
             let compile = invocation(
                 shell,
                 &kotlinc,
@@ -436,9 +579,17 @@ pub async fn build_run_command(
             let executable = configured_executable(runtime_paths, "swift", "swift")?;
             invocation(shell, &executable, &[file])
         }
+        "ruby" => {
+            let executable = configured_executable(runtime_paths, "ruby", "ruby")?;
+            invocation(shell, &executable, &[file])
+        }
         "csharp" => {
             let executable = configured_executable(runtime_paths, "dotnet", "dotnet")?;
-            invocation(shell, &executable, &["run".to_string(), "--file".to_string(), file])
+            invocation(
+                shell,
+                &executable,
+                &["run".to_string(), "--file".to_string(), file],
+            )
         }
         "shellscript" => {
             let executable = configured_executable(runtime_paths, "bash", "bash")?;
@@ -466,11 +617,51 @@ pub async fn build_run_command(
                 invocation(shell, "xdg-open", &[file])
             }
         }
+        "php" => {
+            let executable = configured_executable(runtime_paths, "php", "php")?;
+            invocation(shell, &executable, &[file])
+        }
         _ => return Err(format!("Running {language} files is not configured")),
     };
 
+    let command = match toolchain {
+        Some(toolchain) if matches!(language, "c" | "cpp") => {
+            with_temporary_gcc_path(shell, &toolchain.bin_dir, &command)?
+        }
+        _ => command,
+    };
+
     let change_directory = build_change_directory(shell, &work_dir.to_string_lossy());
+
     Ok(format!("{change_directory}; {command}"))
+}
+
+fn with_temporary_gcc_path(
+    shell: ShellKind,
+    bin_dir: &Path,
+    command: &str,
+) -> Result<String, String> {
+    match shell {
+        ShellKind::PowerShell => {
+            let bin = bin_dir.to_string_lossy();
+            let bin = quote_argument(shell, &bin);
+
+            Ok(format!(
+                "$__ace_gcc_saved_path = $env:PATH; \
+                 try {{ \
+                     $env:PATH = {bin} + [IO.Path]::PathSeparator + $env:PATH; \
+                     {command} \
+                 }} finally {{ \
+                     $env:PATH = $__ace_gcc_saved_path \
+                 }}"
+            ))
+        }
+        ShellKind::Posix => {
+            let bin = quote_argument(shell, &bin_dir.to_string_lossy());
+
+            Ok(format!("PATH={bin}:\"$PATH\"; export PATH; {command}"))
+        }
+    }
 }
 
 pub fn build_change_directory(shell: ShellKind, path: &str) -> String {
@@ -639,9 +830,12 @@ fn command_for_language(
             configured("javac", "javac"),
             configured("java", "java")
         )),
-        "csharp" => Some(format!("{} run --file {{file}}", configured("dotnet", "dotnet"))),
+        "csharp" => Some(format!(
+            "{} run --file {{file}}",
+            configured("dotnet", "dotnet")
+        )),
         "kotlin" => Some(format!(
-            "{} {{file}} -include-runtime -d {{out}}.jar && {} -jar {{out}}.jar",
+            "{} {{file}} -include-runtime -d {{out}} && {} -jar {{out}}",
             configured("kotlinc", "kotlinc"),
             configured("java", "java")
         )),
@@ -680,7 +874,9 @@ fn now_ms() -> u128 {
 
 #[cfg(test)]
 mod tests {
-    use super::{build_run_command, command_for_language, resolve_python_executable, ShellKind};
+    use super::{
+        build_run_command_internal, command_for_language, resolve_python_executable, ShellKind,
+    };
     use std::collections::HashMap;
     use std::fs;
 
@@ -697,22 +893,24 @@ mod tests {
         let executable = std::env::current_exe().expect("get current executable");
         let paths = HashMap::from([("node".to_string(), executable.to_string_lossy().to_string())]);
 
-        let powershell = build_run_command(
+        let powershell = build_run_command_internal(
             file_path.to_str().expect("source path is valid UTF-8"),
             "javascript",
             &paths,
             ShellKind::PowerShell,
+            None,
         )
         .await
         .expect("build PowerShell command");
         let escaped_path = file_path.to_string_lossy().replace('\'', "''");
         assert!(powershell.contains(&format!("'{escaped_path}'")));
 
-        let posix = build_run_command(
+        let posix = build_run_command_internal(
             file_path.to_str().expect("source path is valid UTF-8"),
             "javascript",
             &paths,
             ShellKind::Posix,
+            None,
         )
         .await
         .expect("build POSIX command");
@@ -737,11 +935,12 @@ mod tests {
             ));
             fs::write(&file_path, "test").expect("create test source");
 
-            let command = build_run_command(
+            let command = build_run_command_internal(
                 file_path.to_str().expect("source path is valid UTF-8"),
                 language,
                 &HashMap::new(),
                 ShellKind::PowerShell,
+                None,
             )
             .await
             .expect("build language command");
@@ -773,11 +972,12 @@ mod tests {
                 .to_string(),
         )]);
 
-        let error = build_run_command(
+        let error = build_run_command_internal(
             file_path.to_str().expect("source path is valid UTF-8"),
             "javascript",
             &paths,
             ShellKind::PowerShell,
+            None,
         )
         .await
         .expect_err("missing configured runtime should fail");
@@ -801,11 +1001,12 @@ mod tests {
         .expect("create Java source");
         let paths = HashMap::new();
 
-        let command = build_run_command(
+        let command = build_run_command_internal(
             file_path.to_str().expect("source path is valid UTF-8"),
             "java",
             &paths,
             ShellKind::PowerShell,
+            None,
         )
         .await
         .expect("build Java command");

@@ -88,7 +88,7 @@ body,
   height: 36px;
   min-height: 36px;
   background: #171717;
-  border-bottom: 1px solid #252525;
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 10%, var(--surface));
   user-select: none;
 }
 
@@ -129,7 +129,7 @@ body,
   z-index: 40;
   min-width: 248px;
   padding: 5px;
-  border: 1px solid #383838;
+  border: 1px solid color-mix(in srgb, var(--foreground) 15%, var(--surface));
   border-radius: 5px;
   background: #202020;
   box-shadow: rgba(0, 0, 0, .1) 0px 8px 24px;
@@ -147,7 +147,7 @@ body,
   min-width: 260px;
   max-width: 480px;
   padding: 5px;
-  border: 1px solid #383838;
+  border: 1px solid color-mix(in srgb, var(--foreground) 15%, var(--surface));
   border-radius: 5px;
   background: #202020;
   box-shadow: rgba(0, 0, 0, .1) 0 8px 24px;
@@ -264,6 +264,7 @@ body,
   width: 2px;
   content: '';
   background: color-mix(in srgb, var(--foreground) 8%, var(--surface));
+  transition: background-color .3s ease;
 }
 
 .sidebar-resizer:hover::before,
@@ -372,28 +373,14 @@ body,
 }
 
 .tab.active .tab-icon {
-  color: var(--prPink);
 }
 
 .tab:hover {
   background: #3e3e42;
 }
 
-.app-layout .tab:not(.active) {
-  /* border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important; */
-  /* border-right: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important; */
-}
-
-.app-layout .tab:last-child {
-  /* border-right: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important; */
-}
-
 .app-layout .tab.active {
-  border-top: 1px solid var(--prPink) !important;
-}
-
-.app-layout .tab.active .tab-name {
-  /* color: var(--prPink); */
+  border-top: 1px solid var(--accent) !important;
 }
 
 .tab.dirty::after {
@@ -530,11 +517,13 @@ body,
   height: 1px;
   content: '';
   background: color-mix(in srgb, var(--foreground) 8%, var(--surface));
+  transition: background-color .3s ease;
 }
 
 .terminal-resizer:hover::before,
 .terminal-resizer:focus-visible::before {
   height: 2px;
+  background: var(--prPink, #007acc);
 }
 
 .terminal-resizer:focus-visible {
@@ -700,10 +689,10 @@ body,
 }
 
 .btn {
-  padding: 10px 20px;
+  padding: 7px 13px;
   font-size: 14px;
   cursor: pointer;
-  border: 1px solid #333;
+  border: 1px solid color-mix(in srgb, var(--foreground) 18%, var(--surface));
   background: #333333;
   color: #cccccc;
   border-radius: 4px;
@@ -711,7 +700,7 @@ body,
 
 .btn:hover {
   background: #3e3e42;
-  border-color: #007acc;
+  border-color: var(--accent);
 }
 
 .btn.primary {
@@ -756,7 +745,7 @@ button {
 .settings-group input[type="number"] {
   padding: 6px 10px;
   background: #333333;
-  border: 1px solid #333;
+  border: 1px solid color-mix(in srgb, var(--foreground) 8%, var(--surface));
   color: #cccccc;
   border-radius: 4px;
   font-size: 13px;
@@ -767,7 +756,7 @@ button {
 }
 
 .customize-ui {
-  border: 1px solid #333;
+  border: 1px solid color-mix(in srgb, var(--foreground) 8%, var(--surface));
   background: #1e1e1e;
   padding: 12px;
   border-radius: 4px;
@@ -780,7 +769,7 @@ button {
 }
 
 .source-item {
-  border: 1px solid #333;
+  border: 1px solid color-mix(in srgb, var(--foreground) 8%, var(--surface));
   margin-bottom: 8px;
   border-radius: 4px;
   overflow: hidden;
@@ -793,7 +782,7 @@ button {
   padding: 6px 10px;
   background: #2d2d2d;
   font-size: 12px;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 8%, var(--surface));
 }
 
 .source-content {
@@ -881,7 +870,7 @@ button {
 .explorer-context-menu-group+.explorer-context-menu-group {
   margin-top: 4px;
   padding-top: 4px;
-  border-top: 1px solid color-mix(in srgb, var(--prPink) 10%, var(--panel));
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, var(--panel));
 }
 
 .explorer-context-menu button {
@@ -939,7 +928,7 @@ button {
   max-height: 78vh;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid #444;
+  border: 1px solid color-mix(in srgb, var(--foreground) 10%, var(--surface));
   border-radius: 8px;
   background: var(--panel);
   color: var(--foreground);
@@ -956,7 +945,7 @@ button {
 }
 
 .file-search-header {
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 10%, var(--surface));
 }
 
 .file-search-header h2 {
@@ -982,7 +971,7 @@ button {
 .file-search-tabs button {
   padding: 6px 10px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border: 2px solid transparent;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -990,7 +979,7 @@ button {
 }
 
 .file-search-tabs button.active {
-  border-bottom-color: var(--accent);
+  border-color: var(--accent);
   color: var(--foreground);
 }
 
@@ -1003,8 +992,8 @@ button {
 .file-search-input {
   margin: 10px 12px;
   padding: 10px;
-  border: 1px solid #444;
-  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 10%, var(--surface));
+  border-radius: 7px;
   outline-color: var(--accent);
   background: var(--surface);
   color: var(--foreground);
@@ -1074,7 +1063,7 @@ button {
 
 .file-search-footer {
   min-height: 48px;
-  border-top: 1px solid #333;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, var(--surface));
 }
 
 .file-search-actions {
@@ -1252,10 +1241,6 @@ button {
 *:not(.monaco-editor):not(.monaco-editor *)::before,
 *:not(.monaco-editor):not(.monaco-editor *)::after {
   /* border: 0 !important; */
-}
-
-.explorer-context-menu .explorer-context-menu-group+.explorer-context-menu-group {
-  border-top: 1px solid color-mix(in srgb, var(--prPink) 24%, var(--panel)) !important;
 }
 
 .editor-container .monaco-editor {
@@ -1448,9 +1433,8 @@ button {
 }
 
 .explorer-node.selected {
-  background: color-mix(in srgb, var(--prPink) 18%, var(--surface));
-  color: var(--foreground);
-  color: var(--prPink);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--accent);
 }
 
 .explorer-context-menu button {

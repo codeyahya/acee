@@ -98,7 +98,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   wordWrap: true,
   minimap: true,
   lineNumbers: true,
-  tabSize: 4,
+  tabSize: 2,
   autosave: false,
   languageCommands: {
     '.py': 'python "{file}"',

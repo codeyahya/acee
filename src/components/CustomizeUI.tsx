@@ -6,15 +6,7 @@ interface CustomizeUIProps {
 }
 
 const COMPONENTS = [
-  'AppLayout',
-  'Editor',
-  'FileExplorer',
-  'TabBar',
-  'Terminal',
-  'StatusBar',
-  'Settings',
-  'FileSearch',
-  'CustomizeUI',
+  'index',
 ];
 
 export default function CustomizeUI({ onClose }: CustomizeUIProps) {

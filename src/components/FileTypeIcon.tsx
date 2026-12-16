@@ -77,7 +77,7 @@ const LANGUAGE_ICONS: Record<string, SimpleIcon> = {
 export default function FileTypeIcon({
   path,
   className,
-  size = 14,
+  size = 13,
 }: {
   path: string;
   className?: string;
@@ -97,7 +97,7 @@ export default function FileTypeIcon({
         width={size}
         height={size}
         viewBox="0 0 24 24"
-        fill="#f4f4f5"
+        fill="var(--accent)"
         style={{ flexShrink: 0 }}
         aria-hidden="true"
       >

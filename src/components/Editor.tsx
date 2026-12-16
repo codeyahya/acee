@@ -494,7 +494,7 @@ function registerLspProviders() {
     },
   };
 
-  const languages = ['python', 'c', 'cpp', 'rust', 'go', 'java'];
+  const languages = ['python', 'c', 'cpp', 'rust', 'go', 'java', 'csharp', 'kotlin', 'ruby', 'swift'];
   const registeredLanguages = new Set(monaco.languages.getLanguages().map(({ id }) => id));
   for (const language of languages) {
     if (!registeredLanguages.has(language)) monaco.languages.register({ id: language });
