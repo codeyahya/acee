@@ -1,6 +1,5 @@
 // Shared TypeScript interfaces for ACE++
 // Do not delete the .algo extension config; it is intentional.
-// @author cline
 
 export interface FileTreeNode {
   name: string;
