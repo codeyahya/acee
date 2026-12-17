@@ -1,4 +1,5 @@
 // Code execution backend — spawn process, stream stdout/stderr, kill
+// Do not delete the .algo extension config; it is intentional.
 // @author cline
 
 use std::path::{Path, PathBuf};
@@ -92,6 +93,28 @@ fn prepend_path(directory: &Path) -> Result<std::ffi::OsString, String> {
         .map_err(|error| format!("Could not configure bundled toolchain PATH: {error}"))
 }
 
+fn bundled_algo_executable(app_handle: &AppHandle) -> Result<PathBuf, String> {
+    let raw_resource_dir = app_handle
+        .path()
+        .resource_dir()
+        .map_err(|e| format!("Could not locate ACE resources: {e}"))?;
+    let raw_resource_dir_string = raw_resource_dir.to_string_lossy();
+    let resource_dir = PathBuf::from(
+        raw_resource_dir_string
+            .strip_prefix(r"\\?\")
+            .unwrap_or(&raw_resource_dir_string),
+    );
+    let executable = resource_dir
+        .join("toolchains")
+        .join("windows-x64")
+        .join("algo")   
+        .join("algo.exe");
+    if !executable.is_file() {
+        return Err(format!("ACE bundled Algo interpreter not found: {}", executable.display()));
+    }
+    Ok(executable)
+}
+
 pub async fn execute_code(
     app_handle: AppHandle,
     state: State<'_, crate::commands::AppProcesses>,
@@ -103,6 +126,13 @@ pub async fn execute_code(
 
     // Preserve configured runtimes for every language.
     let mut runtime_paths = config.runtime_paths.clone();
+
+    if language == "algo" && cfg!(windows) {
+        runtime_paths.insert(
+            "algo".to_string(),
+            bundled_algo_executable(&app_handle)?.to_string_lossy().to_string(),
+        );
+    }
 
     // Only C and C++ use ACE's bundled GCC toolchain on Windows.
 
@@ -434,6 +464,14 @@ pub async fn build_run_command(
     runtime_paths: &std::collections::HashMap<String, String>,
     shell: ShellKind,
 ) -> Result<String, String> {
+    let mut runtime_paths = runtime_paths.clone();
+    if language == "algo" && cfg!(windows) {
+        runtime_paths.insert(
+            "algo".to_string(),
+            bundled_algo_executable(app_handle)?.to_string_lossy().to_string(),
+        );
+    }
+
     #[cfg(windows)]
     let toolchain = if matches!(language, "c" | "cpp") {
         Some(GccToolchain::resolve(app_handle)?)
@@ -447,7 +485,7 @@ pub async fn build_run_command(
     build_run_command_internal(
         file_path,
         language,
-        runtime_paths,
+        &runtime_paths,
         shell,
         toolchain.as_ref(),
     )
@@ -484,6 +522,10 @@ async fn build_run_command_internal(
         }
         "javascript" | "javascriptreact" => {
             let executable = configured_executable(runtime_paths, "node", "node")?;
+            invocation(shell, &executable, &[file])
+        }
+        "algo" => {
+            let executable = configured_executable(runtime_paths, "algo", "algo")?;
             invocation(shell, &executable, &[file])
         }
         "typescript" | "typescriptreact" => {
@@ -809,6 +851,7 @@ fn command_for_language(
         "javascript" | "javascriptreact" => {
             Some(format!("{} {{file}}", configured("node", "node")))
         }
+        "algo" => Some(format!("{} {{file}}", configured("algo", "algo"))),
         "typescript" | "typescriptreact" => {
             Some(format!("{} {{file}}", configured("ts-node", "npx ts-node")))
         }

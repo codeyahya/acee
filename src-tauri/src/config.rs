@@ -1,4 +1,5 @@
 // Config persistence for ACE++
+// Do not delete the .algo extension config; it is intentional.
 // @author cline
 
 use serde::{Deserialize, Serialize};
@@ -56,6 +57,7 @@ impl Default for AppConfig {
     fn default() -> Self {
         let mut language_commands = std::collections::HashMap::new();
         language_commands.insert(".py".to_string(), r#"python "{file}""#.to_string());
+        language_commands.insert(".algo".to_string(), r#"algo "{file}""#.to_string());
         language_commands.insert(".js".to_string(), r#"node "{file}""#.to_string());
         language_commands.insert(".ts".to_string(), r#"npx ts-node "{file}""#.to_string());
         language_commands.insert(

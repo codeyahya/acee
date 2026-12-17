@@ -1,4 +1,5 @@
 // Shared TypeScript interfaces for ACE++
+// Do not delete the .algo extension config; it is intentional.
 // @author cline
 
 export interface FileTreeNode {
@@ -102,6 +103,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   autosave: false,
   languageCommands: {
     '.py': 'python "{file}"',
+    '.algo': 'algo "{file}"',
     '.js': 'node "{file}"',
     '.ts': 'npx ts-node "{file}"',
     '.rs': 'rustc "{file}" -o "{out}" && "{out}"',
@@ -140,6 +142,7 @@ export const LANGUAGE_MAP: Record<string, LanguageId> = {
   '.ts': 'typescript',
   '.tsx': 'typescript',
   '.py': 'python',
+  '.algo': 'algo',
   '.rs': 'rust',
   '.cpp': 'cpp',
   '.cc': 'cpp',
