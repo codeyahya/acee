@@ -3,6 +3,12 @@ name: Publish ACE++ release
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Existing GitHub release tag to build and upload (for example v0.1.6)
+        required: true
+        type: string
 
 jobs:
   publish:
@@ -23,10 +29,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.event.release.tag_name }}
-          releaseName: ${{ github.event.release.name }}
-          releaseBody: ${{ github.event.release.body }}
+          tagName: ${{ github.event.release.tag_name || inputs.tag_name }}
+          releaseName: ${{ github.event.release.name || inputs.tag_name }}
+          releaseBody: ${{ github.event.release.body || 'ACE++ release' }}
           releaseDraft: false
-          prerelease: ${{ github.event.release.prerelease }}
-          includeUpdaterJson: true
+          prerelease: ${{ github.event.release.prerelease || false }}
+          uploadUpdaterJson: true
           args: --bundles msi,nsis
