@@ -122,6 +122,31 @@ body,
   background: #303030;
 }
 
+.update-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px !important;
+  background: var(--prPink, #e83e8c);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  margin-left: 12px;
+}
+
+.update-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.update-button:disabled {
+  opacity: .65;
+  cursor: default;
+}
+
+
 .menu-dropdown {
   position: absolute;
   top: 34px;
@@ -372,8 +397,7 @@ body,
   color: var(--muted);
 }
 
-.tab.active .tab-icon {
-}
+.tab.active .tab-icon {}
 
 .tab:hover {
   background: #3e3e42;

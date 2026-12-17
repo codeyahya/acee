@@ -49,6 +49,11 @@
     }
   },
   "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUzMTgxNEFCQkE1Q0Q0RDUKUldUVjFGeTZxeFFZNDZwRm1SK1hGSEpEREpUOXZFNWpJekVKVldldVNLYk04dXJTWVJDamxEa0IK",
+      "endpoints": ["https://github.com/codeyahya/acee/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    },
     "dialog": null,
     "fs": null,
     "shell": {

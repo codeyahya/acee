@@ -43,7 +43,9 @@ import {
 } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { ChevronRight, Play, Settings as SettingsIcon, X } from "lucide-react";
+import { check, type Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { ChevronRight, Download, Play, Settings as SettingsIcon, X } from "lucide-react";
 import {
   getLspLanguageId,
   subscribeLspStatus,
@@ -252,6 +254,8 @@ export default function AppLayout({
   const [helpDialog, setHelpDialog] = useState<"shortcuts" | "about" | null>(
     null,
   );
+  const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
+  const [updateBusy, setUpdateBusy] = useState(false);
   const [closePrompt, setClosePrompt] = useState<{
     files: OpenFile[];
     error: string | null;
@@ -282,6 +286,29 @@ export default function AppLayout({
     (fileId: string, notifyError?: boolean) => Promise<boolean>
   >(() => Promise.resolve(false));
   const closeHandlingRef = useRef(false);
+
+  const installAppUpdate = useCallback(async () => {
+    if (!availableUpdate || updateBusy) return;
+    setUpdateBusy(true);
+    try {
+      await availableUpdate.downloadAndInstall();
+      await relaunch();
+    } catch (error) {
+      console.error("Could not install ACE++ update", error);
+      setUpdateBusy(false);
+    }
+  }, [availableUpdate, updateBusy]);
+
+  useEffect(() => {
+    let disposed = false;
+    void check().then((update) => {
+      if (disposed || !update) return;
+      setAvailableUpdate(update);
+    }).catch((error: unknown) => {
+      console.info("ACE++ update check was unavailable", error);
+    });
+    return () => { disposed = true; };
+  }, []);
 
   const updateOpenFiles = useCallback(
     (update: (files: OpenFile[]) => OpenFile[]) => {
@@ -2169,6 +2196,9 @@ export default function AppLayout({
               )}
             </div>
           ))}
+          {availableUpdate && <button type="button" className="update-button" onClick={() => void installAppUpdate()} disabled={updateBusy}>
+            <Download size={14} aria-hidden="true" />{updateBusy ? "Installing…" : `Update ${availableUpdate.version}`}
+          </button>}
         </nav>
         <div className="titlebar-title">
           {activeFile?.name ?? "Awesome Code Editor++"}

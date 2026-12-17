@@ -146,6 +146,8 @@ fn main() {
         }))
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(commands::AppState {
             watcher_handles: tokio::sync::Mutex::new(std::collections::HashMap::new()),
         })
