@@ -58,6 +58,15 @@ const MAX_SIDEBAR_WIDTH = 480;
 const MIN_TERMINAL_HEIGHT = 100;
 const MAX_TERMINAL_HEIGHT = 800;
 const MIN_EDITOR_HEIGHT = 140;
+const RECOVERY_STORAGE_PREFIX = "acepp-crash-recovery-v1";
+
+interface RecoveryDraft {
+  path: string;
+  content: string;
+  savedContent: string;
+  cursor: OpenFile["cursor"];
+  scrollTop: number;
+}
 
 function isTitlebarControl(target: EventTarget | null) {
   return (
@@ -228,6 +237,7 @@ export default function AppLayout({
     isBlankWindow ? null : (config.session.selectedNode ?? null),
   );
   const [sessionRestored, setSessionRestored] = useState(false);
+  const [recoveryDrafts, setRecoveryDrafts] = useState<RecoveryDraft[]>([]);
   const [showSettings, setShowSettings] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [searchMode, setSearchMode] = useState<"files" | "text">("files");
@@ -286,6 +296,12 @@ export default function AppLayout({
     (fileId: string, notifyError?: boolean) => Promise<boolean>
   >(() => Promise.resolve(false));
   const closeHandlingRef = useRef(false);
+  const recoveryStorageKey = `${RECOVERY_STORAGE_PREFIX}:${getCurrentWindow().label}`;
+
+  const clearRecoveryDrafts = useCallback(() => {
+    try { localStorage.removeItem(recoveryStorageKey); } catch (error) { console.error("Could not clear recovery drafts", error); }
+    setRecoveryDrafts([]);
+  }, [recoveryStorageKey]);
 
   const installAppUpdate = useCallback(async () => {
     if (!availableUpdate || updateBusy) return;
@@ -318,6 +334,47 @@ export default function AppLayout({
     },
     [],
   );
+
+  const recoverDrafts = useCallback(() => {
+    const next = [...openFilesRef.current];
+    for (const draft of recoveryDrafts) {
+      const existing = next.findIndex((file) => file.path === draft.path);
+      const recovered: OpenFile = {
+        id: existing >= 0 ? next[existing].id : `${draft.path}-recovered-${Date.now()}-${next.length}`,
+        path: draft.path,
+        name: draft.path.split(/[\\/]/).filter(Boolean).pop() || draft.path,
+        language: getLanguageId(draft.path),
+        content: draft.content,
+        savedContent: draft.savedContent,
+        dirty: draft.content !== draft.savedContent,
+        cursor: draft.cursor,
+        scrollTop: draft.scrollTop,
+        lastAccessed: Date.now(),
+      };
+      if (existing >= 0) next[existing] = recovered;
+      else next.push(recovered);
+    }
+    updateOpenFiles(() => next);
+    const first = recoveryDrafts[0];
+    if (first) setActiveFileId(next.find((file) => file.path === first.path)?.id ?? null);
+    setRecoveryDrafts([]);
+  }, [recoveryDrafts, updateOpenFiles]);
+
+  useEffect(() => {
+    if (isBlankWindow) return;
+    try {
+      const parsed: unknown = JSON.parse(localStorage.getItem(recoveryStorageKey) ?? "[]");
+      if (Array.isArray(parsed)) {
+        const valid = parsed.filter((item): item is RecoveryDraft =>
+          item && typeof item.path === "string" && typeof item.content === "string" &&
+          typeof item.savedContent === "string" && item.content !== item.savedContent &&
+          item.cursor && typeof item.cursor.line === "number" && typeof item.cursor.column === "number" &&
+          typeof item.scrollTop === "number" && !isImagePath(item.path),
+        );
+        if (valid.length) setRecoveryDrafts(valid);
+      }
+    } catch (error) { console.error("Could not read crash recovery drafts", error); }
+  }, [isBlankWindow, recoveryStorageKey]);
   const setOpeningOperation = useCallback((key: string, isOpening: boolean) => {
     setOpeningOperations((current) => {
       const next = new Set(current);
@@ -524,10 +581,31 @@ export default function AppLayout({
           error,
         );
       });
+      const drafts = [...recoveryDrafts, ...openFilesRef.current
+        .filter((file) => file.dirty && !isImagePath(file.path))
+        .map(({ path, content, savedContent, cursor, scrollTop }) => ({ path, content, savedContent, cursor, scrollTop }))];
+      try {
+        if (drafts.length) localStorage.setItem(recoveryStorageKey, JSON.stringify([...new Map(drafts.map((draft) => [draft.path, draft])).values()]));
+        else localStorage.removeItem(recoveryStorageKey);
+      } catch (error) { console.error("Could not save crash recovery drafts", error); }
     };
     window.addEventListener("pagehide", persistBeforePageHide);
     return () => window.removeEventListener("pagehide", persistBeforePageHide);
-  }, []);
+  }, [recoveryStorageKey, recoveryDrafts]);
+
+  useEffect(() => {
+    if (!sessionRestored || isBlankWindow) return;
+    const timer = window.setTimeout(() => {
+      const drafts = [...recoveryDrafts, ...openFiles
+        .filter((file) => file.dirty && !isImagePath(file.path))
+        .map(({ path, content, savedContent, cursor, scrollTop }) => ({ path, content, savedContent, cursor, scrollTop }))];
+      try {
+        if (drafts.length) localStorage.setItem(recoveryStorageKey, JSON.stringify([...new Map(drafts.map((draft) => [draft.path, draft])).values()]));
+        else localStorage.removeItem(recoveryStorageKey);
+      } catch (error) { console.error("Could not save crash recovery drafts", error); }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [openFiles, recoveryDrafts, sessionRestored, isBlankWindow, recoveryStorageKey]);
 
   useEffect(() => {
     setLspStatuses(new Map());
@@ -1797,6 +1875,14 @@ export default function AppLayout({
       label: "Go",
       items: [
         {
+          label: "Open Terminal",
+          shortcut: "Ctrl+Shift+ù",
+          action: () => {
+            setShowTerminal(true);
+            setOpenMenu(null);
+          },
+        },
+        {
           label: "Customize UI...",
           action: () => {
             setShowCustomize(true);
@@ -2488,6 +2574,22 @@ export default function AppLayout({
             : null
         }
       />
+
+      {recoveryDrafts.length > 0 && (
+        <div className="dialog-backdrop" role="presentation">
+          <section className="help-dialog unsaved-dialog" role="alertdialog" aria-modal="true" aria-labelledby="recovery-dialog-title">
+            <h2 id="recovery-dialog-title">Recover unsaved work?</h2>
+            <p>ACE++ found {recoveryDrafts.length} unsaved {recoveryDrafts.length === 1 ? "file" : "files"} from the previous session.</p>
+            <ul className="unsaved-file-list">
+              {recoveryDrafts.map((draft) => <li key={draft.path} title={draft.path}>{draft.path.split(/[\\/]/).filter(Boolean).pop() || draft.path}</li>)}
+            </ul>
+            <div className="unsaved-dialog-actions">
+              <button className="btn danger" onClick={clearRecoveryDrafts}>Discard Recovery</button>
+              <button className="btn primary" onClick={recoverDrafts}>Recover Files</button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {closePrompt && (
         <div className="dialog-backdrop" role="presentation">

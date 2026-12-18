@@ -9,6 +9,7 @@ import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 import type { AppConfig, OpenFile } from '../types';
 import vscodeThemesJson from '../themes/vscode-themes.json';
+import oneDarkProJson from '../themes/one-dark-pro.json';
 import ImageViewer from './ImageViewer';
 import {
   getLspClient as getClient,
@@ -74,7 +75,6 @@ const THEMES: Record<string, { base: 'vs' | 'vs-dark' | 'hc-black'; background: 
   'github-light': { base: 'vs', background: '#ffffff', foreground: '#1f2328', accent: '#0969da', panel: '#f6f8fa', selection: '#ddf4ff' },
   'solarized-dark': { base: 'vs-dark', background: '#002b36', foreground: '#839496', accent: '#268bd2', panel: '#073642', selection: '#214b55' },
   'solarized-light': { base: 'vs', background: '#fdf6e3', foreground: '#657b83', accent: '#268bd2', panel: '#eee8d5', selection: '#eee8d5' },
-  'one-dark-pro': { base: 'vs-dark', background: '#282c34', foreground: '#abb2bf', accent: '#61afef', panel: '#21252b', selection: '#3e4451' },
   'nord': { base: 'vs-dark', background: '#2e3440', foreground: '#d8dee9', accent: '#88c0d0', panel: '#272c36', selection: '#434c5e' },
   'tokyo-night': { base: 'vs-dark', background: '#1a1b26', foreground: '#c0caf5', accent: '#7aa2f7', panel: '#16161e', selection: '#283457' },
   'ayu-dark': { base: 'vs-dark', background: '#0b0e14', foreground: '#bfbdb6', accent: '#e6b450', panel: '#0f131a', selection: '#1c2734' },
@@ -123,7 +123,10 @@ interface TerminalAnsiColors {
   brightWhite?: string;
 }
 
-const IMPORTED_THEMES = vscodeThemesJson as Record<string, ImportedVsCodeTheme>;
+const IMPORTED_THEMES = {
+  ...(vscodeThemesJson as Record<string, ImportedVsCodeTheme>),
+  'one-dark-pro': oneDarkProJson as ImportedVsCodeTheme,
+};
 type ThemeColors = (typeof THEMES)[string] & { ansi?: TerminalAnsiColors };
 const ANSI_COLOR_KEYS: Record<keyof TerminalAnsiColors, string> = {
   black: 'terminal.ansiBlack',
@@ -159,7 +162,13 @@ const importedThemeColors: Record<string, ThemeColors> = Object.fromEntries(
       base: theme.type === 'light' ? 'vs' : 'vs-dark',
       background,
       foreground,
-      accent,
+      accent: id === 'fleet-dark'
+        ? '#e83e8c'
+        : id === 'sphere'
+          ? '#F8C762'
+          : id === 'one-dark-pro'
+            ? '#e06c75'
+            : accent,
       panel: background,
       selection: colors['editor.selectionBackground'] ?? `${foreground}33`,
       ansi: Object.fromEntries(
@@ -211,7 +220,7 @@ function getSyntaxRules(theme: typeof THEMES[string]) {
   const accentAt = (hue: number) => rotateAccent(theme.accent, hue, isLight);
   return [
     { token: 'comment', foreground: `${theme.foreground}99`, fontStyle: 'italic' },
-    { token: 'keyword', foreground: theme.accent, fontStyle: 'bold' },
+    { token: 'keyword', foreground: theme.accent },
     { token: 'string', foreground: accentAt(72) },
     { token: 'number', foreground: accentAt(144) },
     { token: 'type', foreground: accentAt(216) },
@@ -248,6 +257,10 @@ function toMonacoToken(scope: string): string | null {
   return null;
 }
 
+function normalWeight(fontStyle?: string) {
+  return fontStyle?.split(/\s+/).filter((style) => style && style !== 'bold').join(' ');
+}
+
 function getImportedSyntaxRules(theme: ImportedVsCodeTheme): monaco.editor.ITokenThemeRule[] {
   const rulesByToken = new Map<string, { rule: monaco.editor.ITokenThemeRule; specificity: number }>();
   for (const sourceRule of theme.tokenColors) {
@@ -262,6 +275,7 @@ function getImportedSyntaxRules(theme: ImportedVsCodeTheme): monaco.editor.IToke
       const scope = scopeSelector.split(/\s+/).at(-1) ?? scopeSelector;
       const token = toMonacoToken(scope);
       if (!token || (!settings.foreground && !settings.background && !settings.fontStyle)) continue;
+      const fontStyle = normalWeight(settings.fontStyle);
       const specificity = scope.length;
       const current = rulesByToken.get(token);
       if (current && current.specificity < specificity) continue;
@@ -271,7 +285,7 @@ function getImportedSyntaxRules(theme: ImportedVsCodeTheme): monaco.editor.IToke
           token,
           ...(settings.foreground ? { foreground: settings.foreground.replace(/^#/, '') } : {}),
           ...(settings.background ? { background: settings.background.replace(/^#/, '') } : {}),
-          ...(settings.fontStyle ? { fontStyle: settings.fontStyle } : {}),
+          ...(fontStyle ? { fontStyle } : settings.fontStyle !== undefined ? { fontStyle: '' } : {}),
         },
       });
     }
@@ -293,13 +307,21 @@ function getImportedSyntaxRules(theme: ImportedVsCodeTheme): monaco.editor.IToke
             ? 'identifier'
             : null;
     if (!token || (!settings.foreground && !settings.fontStyle)) continue;
+    const fontStyle = normalWeight(settings.fontStyle);
     rulesByToken.set(token, {
       specificity: Number.MAX_SAFE_INTEGER,
       rule: {
         token,
         ...(settings.foreground ? { foreground: settings.foreground.replace(/^#/, '') } : {}),
-        ...(settings.fontStyle ? { fontStyle: settings.fontStyle } : {}),
+        ...(fontStyle ? { fontStyle } : settings.fontStyle !== undefined ? { fontStyle: '' } : {}),
       },
+    });
+  }
+  for (const token of ['keyword', 'keyword.control', 'function', 'identifier', 'type.identifier', 'variable', 'constant']) {
+    const existing = rulesByToken.get(token);
+    rulesByToken.set(token, {
+      specificity: Number.MAX_SAFE_INTEGER,
+      rule: { ...existing?.rule, token, fontStyle: '' },
     });
   }
   return [...rulesByToken.values()].map(({ rule }) => rule);
@@ -726,6 +748,7 @@ export default function Editor({
             automaticLayout: true,
             fontFamily: config.fontFamily,
             fontSize: config.fontSize,
+            fontWeight: '400',
             fontLigatures: false,
             wordWrap: config.wordWrap ? 'on' : 'off',
             minimap: { enabled: config.minimap },
