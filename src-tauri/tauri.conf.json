@@ -1,7 +1,7 @@
 {
   "$schema": "https://api.tauri.app/schema/v2",
   "productName": "Awesome Code Editor++",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "identifier": "com.RealityStudios.app",
   "build": {
     "frontendDist": "../dist",
