@@ -53,7 +53,6 @@ export default function Terminal(props: TerminalProps) {
         <div className="terminal-toolbar-actions">
           {activeSession && <>
             <button type="button" onClick={() => document.querySelector<HTMLElement>(`[data-terminal-session="${activeId}"]`)?.dispatchEvent(new CustomEvent('terminal-clear'))} title="Clear terminal" aria-label="Clear terminal"><Eraser size={13} aria-hidden="true" /></button>
-            <button type="button" onClick={() => document.querySelector<HTMLElement>(`[data-terminal-session="${activeId}"]`)?.dispatchEvent(new CustomEvent('terminal-run'))} disabled={!props.file} title="Run active file">Run Code</button>
             <button type="button" onClick={() => document.querySelector<HTMLElement>(`[data-terminal-session="${activeId}"]`)?.dispatchEvent(new CustomEvent('terminal-stop'))} title="Send Ctrl+C to the terminal"><Square size={12} aria-hidden="true" />Stop</button>
             <button type="button" onClick={() => closeSession(activeId)} aria-label="Close active terminal" title="Close active terminal"><Trash2 size={13} aria-hidden="true" /></button>
           </>}

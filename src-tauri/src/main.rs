@@ -31,6 +31,7 @@ fn create_external_window(
     .title("Awesome Code Editor++")
     .inner_size(1200.0, 800.0)
     .decorations(false)
+    .shadow(false)
     .resizable(true)
     .build()
     .map_err(|error| format!("Could not create an ACE++ window: {error}"))

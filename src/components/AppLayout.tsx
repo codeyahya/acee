@@ -651,7 +651,9 @@ export default function AppLayout({
     const updateMaximized = () => {
       void getCurrentWindow()
         .isMaximized()
-        .then(setIsMaximized)
+        .then((maximized) => {
+          setIsMaximized(maximized);
+        })
         .catch((error) => console.error("Could not read window state", error));
     };
     updateMaximized();
@@ -672,6 +674,12 @@ export default function AppLayout({
       unlisten?.();
     };
   }, []);
+
+  useEffect(() => {
+    void getCurrentWindow()
+      .setShadow(!isMaximized)
+      .catch((error) => console.error("Could not update the window shadow", error));
+  }, [isMaximized]);
 
   const handleOpenFile = useCallback(
     async (path: string) => {
@@ -1532,7 +1540,9 @@ export default function AppLayout({
     try {
       const currentWindow = getCurrentWindow();
       await currentWindow.toggleMaximize();
-      setIsMaximized(await currentWindow.isMaximized());
+      const maximized = await currentWindow.isMaximized();
+      setIsMaximized(maximized);
+      await currentWindow.setShadow(!maximized);
     } catch (error) {
       console.error("Could not maximize window", error);
     }
@@ -2283,7 +2293,7 @@ export default function AppLayout({
             </div>
           ))}
           {availableUpdate && <button type="button" className="update-button" onClick={() => void installAppUpdate()} disabled={updateBusy}>
-            <Download size={14} aria-hidden="true" />{updateBusy ? "Installing…" : `Update ${availableUpdate.version}`}
+            <Download size={14} aria-hidden="true" />{updateBusy ? "Installing…" : `Update v${availableUpdate.version}`}
           </button>}
         </nav>
         <div className="titlebar-title">

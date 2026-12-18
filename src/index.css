@@ -728,11 +728,16 @@ body,
 }
 
 .btn.primary {
-  background: color-mix(in srgb, var(--prPink) 14%, var(--surface));
-  border-color: color-mix(in srgb, var(--prPink) 55%, var(--surface));
-  color: var(--prPink);
+  background: color-mix(in srgb, var(--prPink) 100%, var(--surface)) !important;
+  /* border-color: color-mix(in srgb, var(--prPink) 55%, var(--surface)); */
+  border-color: transparent !important;
+  color: white !important;
   font-weight: 600;
   padding: 8px 12px !important;
+
+  &:hover {
+    background: color-mix(in srgb, var(--prPink) 80%, var(--surface)) !important;
+  }
 }
 
 button {
@@ -745,7 +750,20 @@ button {
 }
 
 .settings-panel {
-  background: var(--panel, #252526);
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: auto;
+  width: min(760px, calc(100vw - 32px));
+  max-height: max-content;
+  margin: auto;
+  gap: 18px;
+  box-shadow: rgba(0, 0, 0, .1) 0px 8px 24px;
+  background: color-mix(in srgb, var(--foreground) 0.1%, var(--surface))!important;
+  border:1px solid color-mix(in srgb, var(--foreground) 10%, var(--surface));
+}
+
+.settings-panel-wrp {
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -1095,18 +1113,7 @@ button {
   gap: 8px;
 }
 
-.settings-panel {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  overflow: auto;
-  width: min(760px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
-  margin: auto;
-  padding: 24px;
-  gap: 18px;
-  box-shadow: rgba(0, 0, 0, .1) 0px 8px 24px;
-}
+
 
 .settings-header,
 .settings-actions {
@@ -1423,10 +1430,6 @@ button {
 .settings-group input[type="number"] {
   background: var(--surface);
   color: var(--foreground);
-}
-
-.settings-panel {
-  background: var(--panel);
 }
 
 .customize-window,
