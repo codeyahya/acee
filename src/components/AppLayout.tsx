@@ -19,6 +19,8 @@ import StatusBar from "./StatusBar";
 import Settings from "./Settings";
 import FileSearch from "./FileSearch";
 import CustomizeUI from "./CustomizeUI";
+import CodexPanel from "./CodexPanel";
+import { Bot, FolderTree } from "lucide-react";
 import { getThemeColors } from "./Editor";
 import {
   deletePath,
@@ -248,6 +250,7 @@ export default function AppLayout({
   } | null>(null);
   const [showCustomize, setShowCustomize] = useState(false);
   const [showExplorer, setShowExplorer] = useState(true);
+  const [showCodex, setShowCodex] = useState(false);
   const [showTerminal, setShowTerminal] = useState(false);
   const [lspStatuses, setLspStatuses] = useState<Map<string, LspStatus>>(
     () => new Map(),
@@ -683,22 +686,35 @@ export default function AppLayout({
 
   const handleOpenFile = useCallback(
     async (path: string) => {
-      const existing = openFilesRef.current.find((f) => f.path === path);
+      const isAbsolutePath =
+        path.startsWith("/") ||
+        /^[A-Za-z]:[\\/]/.test(path) ||
+        path.startsWith("\\\\");
+      const resolvedPath =
+        !isAbsolutePath && workspacePath
+          ? `${workspacePath.replace(/[\\/]+$/, "")}/${path.replace(/^[\\/]+/, "")}`
+          : path;
+      const normalizedPath = normalizeFsPath(resolvedPath);
+      const existing = openFilesRef.current.find(
+        (file) => normalizeFsPath(file.path) === normalizedPath,
+      );
       if (existing) {
         setActiveFileId(existing.id);
         return existing.id;
       }
-      if (openingPaths.current.has(path)) return null;
-      openingPaths.current.add(path);
-      setOpeningOperation(`file:${path}`, true);
-      const id = `${path}-${Date.now()}`;
+      if (openingPaths.current.has(resolvedPath)) return null;
+      openingPaths.current.add(resolvedPath);
+      setOpeningOperation(`file:${resolvedPath}`, true);
+      const id = `${resolvedPath}-${Date.now()}`;
       try {
-        const result = isImagePath(path) ? { content: "" } : await readFile(path);
+        const result = isImagePath(resolvedPath)
+          ? { content: "" }
+          : await readFile(resolvedPath);
         const newFile: OpenFile = {
           id,
-          path,
-          name: path.split(/[\\/]/).filter(Boolean).pop() || path,
-          language: getLanguageId(path),
+          path: resolvedPath,
+          name: resolvedPath.split(/[\\/]/).filter(Boolean).pop() || resolvedPath,
+          language: getLanguageId(resolvedPath),
           content: result.content,
           savedContent: result.content,
           dirty: false,
@@ -710,15 +726,15 @@ export default function AppLayout({
         setActiveFileId(id);
         return id;
       } catch (error) {
-        console.error(`Could not open ${path}`, error);
-        window.alert(`Could not open file ${path}: ${String(error)}`);
+        console.error(`Could not open ${resolvedPath}`, error);
+        window.alert(`Could not open file ${resolvedPath}: ${String(error)}`);
         return null;
       } finally {
-        openingPaths.current.delete(path);
-        setOpeningOperation(`file:${path}`, false);
+        openingPaths.current.delete(resolvedPath);
+        setOpeningOperation(`file:${resolvedPath}`, false);
       }
     },
-    [setOpeningOperation, updateOpenFiles],
+    [setOpeningOperation, updateOpenFiles, workspacePath],
   );
 
   const handleOpenSearchMatch = useCallback(
@@ -2302,6 +2318,20 @@ export default function AppLayout({
         <div className="titlebar-actions">
           <button
             type="button"
+            className={`titlebar-codex icon-button ${showCodex ? "active" : ""}`}
+            aria-label="Codex Agent"
+            title="Open Codex Agent"
+            onClick={() => { setShowCodex(true); setShowExplorer(false); }}
+          ><Bot size={17} aria-hidden="true" /></button>
+          <button
+            type="button"
+            className={`titlebar-explorer icon-button ${showExplorer ? "active" : ""}`}
+            aria-label="File Explorer"
+            title="Open File Explorer"
+            onClick={() => { setShowExplorer(true); setShowCodex(false); }}
+          ><FolderTree size={16} aria-hidden="true" /></button>
+          <button
+            type="button"
             className="titlebar-run icon-button"
             aria-label="Run active file"
             title={
@@ -2368,16 +2398,21 @@ export default function AppLayout({
 
       <div
         className="app-body"
-        style={{ backgroundColor: themeColors.background }}
+        style={{ backgroundColor: themeColors.background, "--sidebar-width": `${showCodex ? Math.max(sidebarWidth, 360) : sidebarWidth}px` } as CSSProperties}
       >
-        {showExplorer && (
+        {(showExplorer || showCodex) && (
           <>
             <aside
-              className="sidebar"
+              className={`sidebar ${showCodex ? "codex-sidebar" : ""}`}
               style={{ backgroundColor: themeColors.background }}
             >
               <div className="sidebar-content">
-                <FileExplorer
+                {showCodex ? <CodexPanel
+                  workspacePath={workspacePath}
+                  activeFilePath={activeFile?.path ?? null}
+                  onOpenFile={(path) => { void handleOpenFile(path); }}
+                  onClose={() => { setShowCodex(false); setShowExplorer(true); }}
+                /> : <FileExplorer
                   workspacePath={workspacePath}
                   refreshVersion={filesystemChangeVersion}
                   selectedNode={selectedNode}
@@ -2391,13 +2426,13 @@ export default function AppLayout({
                   onPathRenamed={handlePathRenamed}
                   onPathDeleted={handlePathDeleted}
                   onLoadingChange={handleWorkspaceLoadingChange}
-                />
+                />}
               </div>
             </aside>
             <div
               className="sidebar-resizer"
               role="separator"
-              aria-label="Resize file explorer"
+              aria-label={showCodex ? "Resize Codex panel" : "Resize file explorer"}
               aria-orientation="vertical"
               aria-valuemin={MIN_SIDEBAR_WIDTH}
               aria-valuemax={MAX_SIDEBAR_WIDTH}

@@ -624,6 +624,14 @@ export default function Editor({
   }, [editorModelUri, file?.id, file?.path]);
 
   useEffect(() => {
+    if (!file?.id) return;
+    const frameId = window.requestAnimationFrame(() => {
+      editorRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [file?.id]);
+
+  useEffect(() => {
     if (!searchNavigation || searchNavigation.fileId !== file?.id) return;
     let frameId = 0;
     let attempts = 0;

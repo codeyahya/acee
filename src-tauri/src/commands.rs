@@ -21,6 +21,47 @@ use crate::terminal_manager::{
 };
 use tauri::{AppHandle, State, Window};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
+
+#[tauri::command]
+pub async fn codex_status(
+    app: AppHandle,
+    server: State<'_, crate::codex::CodexServer>,
+) -> Result<serde_json::Value, String> {
+    server.status(&app).await
+}
+
+#[tauri::command]
+pub async fn codex_request(
+    app: AppHandle,
+    server: State<'_, crate::codex::CodexServer>,
+    method: String,
+    params: Option<serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    server.request(&app, &method, params).await
+}
+
+#[tauri::command]
+pub async fn codex_respond(
+    app: AppHandle,
+    server: State<'_, crate::codex::CodexServer>,
+    id: serde_json::Value,
+    result: Option<serde_json::Value>,
+    error: Option<serde_json::Value>,
+) -> Result<(), String> {
+    server.respond(&app, id, result, error).await
+}
+
+#[tauri::command]
+pub fn open_codex_auth_url(app: AppHandle, url: String) -> Result<(), String> {
+    if !url.starts_with("https://auth.openai.com/") {
+        return Err("Codex sign-in URL must use https://auth.openai.com/".into());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|error| format!("Could not open ChatGPT sign-in page: {error}"))
+}
+
 
 pub struct AppState {
     pub watcher_handles:

@@ -48,6 +48,7 @@
     ],
     "resources": {
       "resources/toolchains/": "toolchains/",
+      "resources/codex/windows-x64/": "codex/windows-x64/",
       "../../algo-interpreter/A2D/A2D.algoxh": "toolchains/windows-x64/algo/A2D.algoxh"
     }
   },

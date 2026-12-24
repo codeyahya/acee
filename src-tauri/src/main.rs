@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 mod commands;
+mod codex;
 mod config;
 mod executor;
 mod fs;
@@ -149,6 +150,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(commands::AppState {
             watcher_handles: tokio::sync::Mutex::new(std::collections::HashMap::new()),
         })
@@ -158,6 +160,7 @@ fn main() {
         .manage(crate::commands::AppProcesses::new())
         .manage(crate::commands::AppLspManager::new())
         .manage(crate::commands::AppTerminalManager::new())
+        .manage(codex::CodexServer::new())
         .setup(|app| {
             #[cfg(debug_assertions)]
             {
@@ -221,9 +224,20 @@ fn main() {
             commands::lsp_resolve_project_root,
             commands::lsp_send,
             commands::lsp_stop,
+            commands::codex_status,
+            commands::codex_request,
+            commands::codex_respond,
+            commands::open_codex_auth_url,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building Tauri application")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                if let Some(server) = app.try_state::<codex::CodexServer>() {
+                    tauri::async_runtime::block_on(server.shutdown());
+                }
+            }
+        });
 }
 
 #[cfg(test)]

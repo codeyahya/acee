@@ -197,3 +197,11 @@ pm run build passes.
 ## In Progress
 - [codex] src/components/FileTypeIcon.tsx — use the Sharp icon for C# files
 
+
+## In Progress (Codex App Server)
+- [codex] Codex App Server integration â€” pinned official runtime, resource setup, Rust JSONL client, native panel, and integration documentation.
+
+
+## In Progress (Codex Usage and Conversation UX)
+- [codex] Add authoritative App Server quota windows, a configurable warning threshold, and Home/Chats navigation with native thread search and management.
+- [codex] Release build and protocol smoke checks pass; end-to-end desktop interaction remains to be manually verified.

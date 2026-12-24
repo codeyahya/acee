@@ -593,7 +593,10 @@ pub async fn build_run_command(
                 .to_string(),
         );
     }
-    if selected_runtime != "algo" && cfg!(windows) {
+    // Dedicated framework runtimes only apply to Algo source files whose
+    // top-level imports selected that framework. Other languages have their
+    // own runners below and must never be looked up in the Algo registry.
+    if language == "algo" && selected_runtime != "algo" && cfg!(windows) {
         let runtime = FRAMEWORK_RUNTIMES
             .iter()
             .find(|runtime| runtime.compatibility == selected_runtime)
@@ -802,6 +805,33 @@ async fn build_run_command_internal(
         "php" => {
             let executable = configured_executable(runtime_paths, "php", "php")?;
             invocation(shell, &executable, &[file])
+        }
+        "lua" => {
+            let executable = configured_executable(runtime_paths, "lua", "lua")?;
+            invocation(shell, &executable, &[file])
+        }
+        "dart" => {
+            let executable = configured_executable(runtime_paths, "dart", "dart")?;
+            invocation(shell, &executable, &["run".to_string(), file])
+        }
+        "r" => {
+            let executable = configured_executable(runtime_paths, "r", "Rscript")?;
+            invocation(shell, &executable, &[file])
+        }
+        "sql" => {
+            let executable = configured_executable(runtime_paths, "sqlite3", "sqlite3")?;
+            match shell {
+                ShellKind::PowerShell => format!(
+                    "Get-Content -LiteralPath {} -Raw | {} :memory:",
+                    quote_argument(shell, &file),
+                    quote_argument(shell, &executable)
+                ),
+                ShellKind::Posix => format!(
+                    "{} :memory: < {}",
+                    quote_argument(shell, &executable),
+                    quote_argument(shell, &file)
+                ),
+            }
         }
         _ => return Err(format!("Running {language} files is not configured")),
     };

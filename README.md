@@ -12,6 +12,21 @@
   - Run code in the built-in terminal.
   - Use language server features such as errors, code hints, and navigation for supported languages.
   - Drag files and folders into the app. On Windows, ACE++ can add an “Open with ACE++” menu to File Explorer when it starts.
+  - A native Codex panel connects to the official Codex App Server for ChatGPT sign-in, conversations, streamed output, and agent activity.
+
+  ## Codex Agent
+
+  ACE++ uses the official Codex App Server 0.180.0. Before running Tauri from a
+  fresh checkout, prepare the pinned Windows runtime:
+
+  ```powershell
+  npm run codex:prepare
+  ```
+
+  The release workflow performs this step before packaging. The Codex panel is
+  available from the top bar. Sign in with ChatGPT there; ACE++ does not ask for
+  or expose OAuth tokens. Read [CODEX_INTEGRATION.md](CODEX_INTEGRATION.md) for
+  runtime staging, licensing, protocol details, and current feature boundaries.
 
   ## Language servers on Windows
 

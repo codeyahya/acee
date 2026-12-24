@@ -23,6 +23,29 @@ interface TerminalSessionProps extends Omit<TerminalProps, 'onClose'> {
   sessionId: string; active: boolean; onShellName: (id: string, name: string) => void;
 }
 
+async function copyTerminalText(value: string): Promise<void> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return;
+    }
+  } catch {
+    // Tauri webviews can reject the async clipboard API; try the browser copy
+    // command before reporting failure.
+  }
+
+  const textarea = document.createElement('textarea');
+  textarea.value = value;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand('copy');
+  textarea.remove();
+  if (!copied) throw new Error('Clipboard access was denied.');
+}
+
 export default function Terminal(props: TerminalProps) {
   const [sessions, setSessions] = useState(() => [{ id: `terminal-${crypto.randomUUID()}`, name: 'Terminal' }]);
   const [activeId, setActiveId] = useState(sessions[0].id);
@@ -101,9 +124,9 @@ function TerminalSession({ sessionId, active, hidden, workspacePath, config, col
     terminal.attachCustomKeyEventHandler((event) => {
       if (event.type !== 'keydown' || !event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.key.toLowerCase() !== 'c') return true;
       const selection = terminal.getSelection();
-      if (!selection) return true;
       event.preventDefault();
-      void navigator.clipboard.writeText(selection).catch((error: unknown) => console.error('Could not copy terminal selection', error));
+      event.stopPropagation();
+      if (selection) void copyTerminalText(selection).catch((error: unknown) => console.error('Could not copy terminal selection', error));
       return false;
     });
     const inputListener = terminal.onData((data) => {
