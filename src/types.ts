@@ -142,6 +142,7 @@ export const LANGUAGE_MAP: Record<string, LanguageId> = {
   '.tsx': 'typescript',
   '.py': 'python',
   '.algo': 'algo',
+  '.algoxh': 'algoxh',
   '.rs': 'rust',
   '.cpp': 'cpp',
   '.cc': 'cpp',

@@ -94,6 +94,14 @@ fn prepend_path(directory: &Path) -> Result<std::ffi::OsString, String> {
 }
 
 fn bundled_algo_executable(app_handle: &AppHandle) -> Result<PathBuf, String> {
+    bundled_algo_tool(app_handle, "algo.exe")
+}
+
+fn bundled_a2d_executable(app_handle: &AppHandle) -> Result<PathBuf, String> {
+    bundled_algo_tool(app_handle, "a2d.exe")
+}
+
+fn bundled_algo_tool(app_handle: &AppHandle, filename: &str) -> Result<PathBuf, String> {
     let raw_resource_dir = app_handle
         .path()
         .resource_dir()
@@ -108,9 +116,9 @@ fn bundled_algo_executable(app_handle: &AppHandle) -> Result<PathBuf, String> {
         .join("toolchains")
         .join("windows-x64")
         .join("algo")   
-        .join("algo.exe");
+        .join(filename);
     if !executable.is_file() {
-        return Err(format!("ACE bundled Algo interpreter not found: {}", executable.display()));
+        return Err(format!("ACE bundled Algo runtime not found: {}", executable.display()));
     }
     Ok(executable)
 }
@@ -470,6 +478,9 @@ pub async fn build_run_command(
             "algo".to_string(),
             bundled_algo_executable(app_handle)?.to_string_lossy().to_string(),
         );
+    }
+    if language == "a2d" && cfg!(windows) {
+        runtime_paths.insert("a2d".to_string(), bundled_a2d_executable(app_handle)?.to_string_lossy().to_string());
     }
 
     #[cfg(windows)]
@@ -852,6 +863,7 @@ fn command_for_language(
             Some(format!("{} {{file}}", configured("node", "node")))
         }
         "algo" => Some(format!("{} {{file}}", configured("algo", "algo"))),
+        "a2d" => Some(format!("{} {{file}}", configured("a2d", "a2d"))),
         "typescript" | "typescriptreact" => {
             Some(format!("{} {{file}}", configured("ts-node", "npx ts-node")))
         }

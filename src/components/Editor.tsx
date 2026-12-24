@@ -518,6 +518,27 @@ function registerLspProviders() {
 
   const languages = ['python', 'c', 'cpp', 'rust', 'go', 'java', 'csharp', 'kotlin', 'ruby', 'swift'];
   const registeredLanguages = new Set(monaco.languages.getLanguages().map(({ id }) => id));
+  if (!registeredLanguages.has('algo')) monaco.languages.register({ id: 'algo', extensions: ['.algo'] });
+  if (!registeredLanguages.has('algoxh')) monaco.languages.register({ id: 'algoxh', extensions: ['.algoxh'] });
+  monaco.languages.setMonarchTokensProvider('algo', {
+    ignoreCase: true,
+    keywords: ['ALGORITHME','TYPES','VARIABLES','DEBUT','FIN','SI','ALORS','SINON','FINSI','POUR','FAIRE','FINPOUR','TANTQUE','FINTANTQUE','REPETER','JUSQUA','JUSQU\'A','ECRIRE','LIRE','DIV','MOD','ET','OU','NON','STRUCT','FINSTRUCT','OUVRIR','FERMER','EOF','LIRE_LIGNE','PROCEDURE','FONCTION','FINPROCEDURE','FINFONCTION','VAR','CONSTANTES','SELON','FINSELON','IMPORTER','ESSAYER','ATTRAPER','FINALEMENT','FINESSAYER'],
+    typeKeywords: ['ENTIER','REEL','CHAINE','BOOLEEN','CARACTERE','FICHIER','BINAIRE','TABLEAU'],
+    builtins: ['ABS','RACINE','ARRONDI','ENTIER','CONVCH','PUISSANCE','FRAC','SIGNE','TAILLE','SOMME','MOYENNE','MINIMUM','MAXIMUM','INVERSER','TRIER','ASC','ASCII','CAR','SUCC','PRED'],
+    tokenizer: { root: [
+      [/^\s*Importer\b/, 'keyword', '@import'],
+      [/#.*$/, 'comment'],
+      [/[ \t\r\n]+/, 'white'],
+      [/[A-Za-z_][\w']*/, { cases: { '@typeKeywords': 'type', '@keywords': 'keyword', '@builtins': 'function', 'VRAI|FAUX': 'constant', '@default': 'identifier' } }],
+      [/\d+(\.\d+)?([eE][+-]?\d+)?/, 'number'],
+      [/'([^'\\]|\\.)*'/, 'string'], [/["`]([^"`\\]|\\.)*["`]/, 'string'],
+      [/==|#|<=|>=|<>|[+*/=<>-]/, 'operator'], [/[:,;()\[\].]/, 'delimiter'],
+    ], import: [[/\s+/, 'white'], [/["'][^"']+["']/, 'string', '@pop'], [/$/, '', '@pop']] }
+  });
+  monaco.languages.setMonarchTokensProvider('algoxh', {
+    keywords: ['library','type','const','function','procedure'], typeKeywords: ['boolean','integer','float','double','string','character','void'],
+    tokenizer: { root: [[/\/\/\/.*$/, 'comment.doc'], [/\/\/.*$/, 'comment'], [/[A-Za-z_]\w*/, { cases: { '@typeKeywords': 'type', '@keywords': 'keyword', '@default': 'identifier' } }], [/\d+(\.\d+)?/, 'number'], [/'([^'\\]|\\.)*'/, 'string'], [/["`]([^"`\\]|\\.)*["`]/, 'string'], [/[{}()[\],:;]/, 'delimiter'], [/[:=<>+*\/-]/, 'operator']] }
+  });
   for (const language of languages) {
     if (!registeredLanguages.has(language)) monaco.languages.register({ id: language });
     monaco.languages.registerCompletionItemProvider(language, completionProvider);
