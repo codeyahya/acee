@@ -452,6 +452,11 @@ pub async fn write_config_cmd(config: serde_json::Value) -> Result<(), String> {
     config::save_config(&cfg)
 }
 
+#[tauri::command]
+pub async fn set_last_workspace_cmd(path: Option<String>) -> Result<(), String> {
+    config::set_last_workspace(path)
+}
+
 // --- LSP ---
 
 #[tauri::command]

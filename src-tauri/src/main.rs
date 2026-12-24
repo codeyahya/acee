@@ -215,6 +215,7 @@ fn main() {
             commands::terminal_close,
             commands::read_config_cmd,
             commands::write_config_cmd,
+            commands::set_last_workspace_cmd,
             commands::get_ui_source,
             commands::write_ui_source,
             commands::register_context_menu,

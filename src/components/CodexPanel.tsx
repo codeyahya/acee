@@ -67,49 +67,47 @@ const textFromItem = (item: CodexJson | undefined): string => {
     })
     .join("");
 };
-const markdownComponents: Components = {
-  pre({ children, node: _node, ...props }) {
-    const code = Children.toArray(children)
-      .map((child) => {
-        if (isValidElement<{ children?: ReactNode }>(child))
-          return typeof child.props.children === "string"
-            ? child.props.children
-            : "";
-        return "";
-      })
-      .join("");
-    return (
-      <div className="codex-code-block">
-        <button
-          type="button"
-          onClick={() => void navigator.clipboard.writeText(code)}
-        >
-          Copy
-        </button>
-        <pre {...props}>{children}</pre>
-      </div>
-    );
-  },
-  a({ children, href }) {
-    return (
-      <a
-        href={href}
-        onClick={(event) => {
-          event.preventDefault();
-          try {
-            const target = new URL(href ?? "");
-            if (target.protocol === "https:")
-              void openCodexUrl(target.toString()).catch(() => undefined);
-          } catch {
-            /* Invalid links are inert. */
-          }
-        }}
-      >
-        {children}
-      </a>
-    );
-  },
-};
+function visibleLinkText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(visibleLinkText).join("");
+  if (isValidElement<{ children?: ReactNode }>(node))
+    return visibleLinkText(node.props.children);
+  return "";
+}
+
+function localFileLinkPath(href: string, workspacePath: string | null): string | null {
+  const value = href.trim();
+  if (!value || value.startsWith("#")) return null;
+
+  if (/^file:/i.test(value)) {
+    try {
+      const target = new URL(value);
+      if (target.protocol !== "file:") return null;
+      const pathname = decodeURIComponent(target.pathname);
+      if (/^[A-Za-z]$/.test(target.hostname) && pathname.startsWith("/:"))
+        return `${target.hostname}:${pathname.slice(2)}`;
+      if (target.hostname)
+        return `\\\\${target.hostname}${pathname.replaceAll("/", "\\")}`;
+      return pathname
+        .replace(/^\/([A-Za-z]:[\\/])/, "$1")
+        .replace(/#L?\d+(?:-L?\d+)?$/, "");
+    } catch {
+      return null;
+    }
+  }
+
+  const pathValue = value.split(/[?#]/, 1)[0].replace(/:\d+(?::\d+)?$/, "");
+  if (/^[A-Za-z]:[\\/]/.test(pathValue) || pathValue.startsWith("\\\\"))
+    return pathValue;
+  if (/^\/[A-Za-z]:[\\/]/.test(pathValue)) return pathValue.slice(1);
+  if (/^[a-z][a-z\d+.-]*:/i.test(pathValue) || !workspacePath) return null;
+
+  try {
+    return decodeURIComponent(pathValue);
+  } catch {
+    return pathValue;
+  }
+}
 
 export default function CodexPanel({
   workspacePath,
@@ -134,6 +132,7 @@ export default function CodexPanel({
   const [threadSearchCursor, setThreadSearchCursor] = useState<string | null>(null);
   const [threadSearchLoading, setThreadSearchLoading] = useState(false);
   const [section, setSection] = useState<"home" | "chats">("home");
+  const [chatScrollRequest, setChatScrollRequest] = useState(0);
   const [usage, setUsage] = useState<JsonObject | null>(null);
   const [usageUpdatedAt, setUsageUpdatedAt] = useState<number | null>(null);
   const [usageError, setUsageError] = useState("");
@@ -157,8 +156,74 @@ export default function CodexPanel({
   const [approval, setApproval] = useState<Approval | null>(null);
   const [error, setError] = useState("");
   const composerRef = useRef<HTMLTextAreaElement>(null);
+  const conversationRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (section !== "chats") return;
+    const frame = requestAnimationFrame(() => {
+      const conversation = conversationRef.current;
+      if (conversation) conversation.scrollTop = conversation.scrollHeight;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [chatScrollRequest, section]);
   const accountDetails = object(account?.account);
   const signedIn = Boolean(accountDetails.type);
+  const markdownComponents = useMemo<Components>(() => ({
+    pre({ children, node: _node, ...props }) {
+      const code = Children.toArray(children)
+        .map((child) => {
+          if (isValidElement<{ children?: ReactNode }>(child))
+            return typeof child.props.children === "string"
+              ? child.props.children
+              : "";
+          return "";
+        })
+        .join("");
+      return (
+        <div className="codex-code-block">
+          <button
+            type="button"
+            onClick={() => void navigator.clipboard.writeText(code)}
+          >
+            Copy
+          </button>
+          <pre {...props}>{children}</pre>
+        </div>
+      );
+    },
+    a({ children, href }) {
+      return (
+        <a
+          href={href}
+          onClick={(event) => {
+            event.preventDefault();
+            let target: URL | null = null;
+            try {
+              target = new URL(href ?? "");
+            } catch {
+              // Relative file links are not valid absolute URLs.
+            }
+            if (target?.protocol === "https:") {
+              void openCodexUrl(target.toString()).catch(() => undefined);
+              return;
+            }
+            const linkedPath = href ? localFileLinkPath(href, workspacePath) : null;
+            const label = visibleLinkText(children).trim();
+            const labelLooksLikePath =
+              /[\\/]/.test(label) || /^[A-Za-z]:/.test(label) || /\.[A-Za-z0-9]{1,16}$/.test(label);
+            const filePath = linkedPath ?? (
+              labelLooksLikePath ? localFileLinkPath(label, workspacePath) : null
+            );
+            if (filePath) {
+              onOpenFile(filePath);
+              return;
+            }
+          }}
+        >
+          {children}
+        </a>
+      );
+    },
+  }), [onOpenFile, workspacePath]);
 
   const refreshAccount = useCallback(async () => {
     try {
@@ -885,7 +950,10 @@ export default function CodexPanel({
             </button>
             <button
               className={section === "chats" ? "active" : ""}
-              onClick={() => setSection("chats")}
+              onClick={() => {
+                setSection("chats");
+                setChatScrollRequest((request) => request + 1);
+              }}
             >
               <MessageSquare size={15} /> Chats
             </button>
@@ -1076,7 +1144,7 @@ export default function CodexPanel({
                   <Home size={15} />
                 </button>
               </header>
-          <div className="codex-conversation" aria-live="polite">
+          <div ref={conversationRef} className="codex-conversation" aria-live="polite">
             {historyCursor && (
               <button
                 className="codex-load-history"

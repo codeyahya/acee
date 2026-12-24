@@ -157,6 +157,10 @@ export async function writeConfig(config: AppConfig): Promise<void> {
   return invoke<void>('write_config_cmd', { config });
 }
 
+export async function setLastWorkspace(path: string | null): Promise<void> {
+  return invoke<void>('set_last_workspace_cmd', { path });
+}
+
 export async function getUiSource(componentName: string): Promise<string> {
   return invoke<string>('get_ui_source', { componentName });
 }

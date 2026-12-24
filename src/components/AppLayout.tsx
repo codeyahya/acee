@@ -32,6 +32,7 @@ import {
   registerContextMenu,
   renamePath,
   listen,
+  setLastWorkspace,
   takePendingLaunchPaths,
   writeFile,
   watchAdd,
@@ -436,7 +437,7 @@ export default function AppLayout({
   }, [activeFileId, openFiles, splitEditorOpen, splitFileId]);
 
   persistSessionRef.current = async () => {
-    if (isBlankWindow || !sessionRestoredRef.current) return;
+    if (!sessionRestoredRef.current) return;
     if (sessionSaveTimerRef.current !== null) {
       window.clearTimeout(sessionSaveTimerRef.current);
       sessionSaveTimerRef.current = null;
@@ -844,12 +845,13 @@ export default function AppLayout({
       return;
     }
     try {
+      if (workspacePath) await setLastWorkspace(workspacePath);
       await getCurrentWindow().destroy();
     } catch (error) {
       console.error("Could not close the window", error);
       window.alert(`Could not close the window: ${String(error)}`);
     }
-  }, []);
+  }, [workspacePath]);
 
   const clearCurrentWorkspace = async () => {
     const currentConfig = configRef.current;
@@ -864,6 +866,7 @@ export default function AppLayout({
         selectedNode: null,
       },
     });
+    await setLastWorkspace(null);
     openFilesRef.current = [];
     lastClosedFilesRef.current = [];
     externalReadVersionsRef.current.clear();
@@ -953,6 +956,7 @@ export default function AppLayout({
         await clearCurrentWorkspace();
       } else {
         await persistSessionRef.current();
+        if (workspacePath) await setLastWorkspace(workspacePath);
         await getCurrentWindow().destroy();
       }
     } catch (error) {
@@ -1014,6 +1018,7 @@ export default function AppLayout({
           ...config,
           workspaces: { ...config.workspaces, lastWorkspace: path, recent },
         });
+        await setLastWorkspace(path);
         setWorkspacePath(path);
         setSelectedNode(null);
       } catch (error) {

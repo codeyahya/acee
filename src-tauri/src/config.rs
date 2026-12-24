@@ -3,8 +3,13 @@
 // @author cline
 
 use serde::{Deserialize, Serialize};
-use std::fs;
 use std::path::PathBuf;
+use std::{
+    fs,
+    sync::{Mutex, OnceLock},
+};
+
+static CONFIG_WRITE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -167,6 +172,31 @@ pub fn load_config() -> AppConfig {
 }
 
 pub fn save_config(cfg: &AppConfig) -> Result<(), String> {
+    let lock = CONFIG_WRITE_LOCK.get_or_init(|| Mutex::new(()));
+    let _guard = lock.lock().map_err(|error| error.to_string())?;
+    let mut next = cfg.clone();
+    if let Some(path) = config_path().filter(|path| path.is_file()) {
+        if let Ok(contents) = fs::read_to_string(path) {
+            if let Ok(current) = serde_json::from_str::<AppConfig>(&contents) {
+                // A window can hold an older copy of settings than another
+                // window. Keep the centrally updated startup workspace when
+                // persisting window-local session and preference changes.
+                next.workspaces.last_workspace = current.workspaces.last_workspace;
+            }
+        }
+    }
+    save_config_unlocked(&next)
+}
+
+pub fn set_last_workspace(path: Option<String>) -> Result<(), String> {
+    let lock = CONFIG_WRITE_LOCK.get_or_init(|| Mutex::new(()));
+    let _guard = lock.lock().map_err(|error| error.to_string())?;
+    let mut cfg = load_config();
+    cfg.workspaces.last_workspace = path;
+    save_config_unlocked(&cfg)
+}
+
+fn save_config_unlocked(cfg: &AppConfig) -> Result<(), String> {
     let path = config_path().ok_or("Config dir not available")?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;

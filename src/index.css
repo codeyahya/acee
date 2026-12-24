@@ -68,6 +68,12 @@ body,
   --prPink: #e83e8c;
 }
 
+:is(button, input, select, textarea, [role="treeitem"], [tabindex]):focus-visible {
+  outline: 1px solid var(--prPink, #e83e8c) !important;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--prPink, #e83e8c) !important;
+}
+
 .app-layout {
   display: flex;
   flex-direction: column;
@@ -511,6 +517,9 @@ body,
   padding: 6px 8px;
   background: transparent;
   border-left: 2px solid color-mix(in srgb, var(--foreground) 28%, transparent);
+  * {
+    font-family: 'JetBrains Mono NFM', Consolas, monospace;
+  }
 }
 
 .codex-message-label {
@@ -1049,11 +1058,14 @@ body,
   background: transparent;
   font: inherit;
   font-size: 11px;
-  outline: none !important; 
 }
 
 .codex-thread-search input:focus,
-.codex-thread-search input:focus-visible {}
+.codex-thread-search input:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
 
 .codex-home-thread-list {
   display: grid;
@@ -2538,15 +2550,9 @@ button {
 
 .menu-dropdown button,
 .explorer-context-menu button {
-  border-radius: 10px;
+  border-radius: 7px;
 }
 
 button:not([role="treeitem"]) {
-  border-radius: 10px;
-}
-
-:is(button, input, select, textarea, [role="treeitem"], [tabindex]):focus-visible {
-  outline: 1px solid var(--prPink, #e83e8c) !important;
-  outline-offset: 1px;
-  box-shadow: 0 0 0 1px var(--prPink, #e83e8c) !important;
+  border-radius: 7px;
 }
