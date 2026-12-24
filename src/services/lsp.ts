@@ -9,7 +9,7 @@ import {
   type LspMessage,
 } from './tauri';
 
-export type LspLanguageId = 'python' | 'cpp' | 'rust' | 'go' | 'java' | 'csharp' | 'kotlin' | 'swift' | 'ruby';
+export type LspLanguageId = 'algo' | 'python' | 'cpp' | 'rust' | 'go' | 'java' | 'csharp' | 'kotlin' | 'swift' | 'ruby';
 
 export interface LspStatus {
   languageId: LspLanguageId;
@@ -39,6 +39,7 @@ const statusHandlers = new Set<StatusHandler>();
 const projectRoots = new Map<string, Promise<string>>();
 
 const serverNames: Record<LspLanguageId, string> = {
+  algo: 'Algo',
   python: 'Pyright',
   cpp: 'clangd',
   rust: 'rust-analyzer',
@@ -56,6 +57,7 @@ function emitStatus(status: LspStatus) {
 
 export function getLspLanguageId(languageId: string): LspLanguageId | null {
   switch (languageId) {
+    case 'algo':
     case 'python':
     case 'cpp':
     case 'rust':
@@ -306,6 +308,8 @@ export class LspClient {
           hover: { contentFormat: ['markdown', 'plaintext'] },
           publishDiagnostics: { relatedInformation: true },
           definition: {},
+          references: {},
+          signatureHelp: { signatureInformation: { documentationFormat: ['markdown', 'plaintext'], parameterInformation: { labelOffsetSupport: false } } },
         },
         workspace: {
           workspaceFolders: true,

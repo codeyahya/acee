@@ -26,7 +26,6 @@
   padding: 0;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--foreground, #cccccc) 28%, transparent) transparent;
-  user-select: none;
 }
 
 *::-webkit-scrollbar {
@@ -1272,6 +1271,8 @@ button {
 *:not(.monaco-editor):not(.monaco-editor *)::before,
 *:not(.monaco-editor):not(.monaco-editor *)::after {
   /* border: 0 !important; */
+  user-select: none;
+  
 }
 
 .editor-container .monaco-editor {

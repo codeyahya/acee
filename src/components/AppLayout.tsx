@@ -1195,7 +1195,7 @@ export default function AppLayout({
     const handleSplitShortcut = (event: KeyboardEvent) => {
       if (
         !(event.ctrlKey || event.metaKey) ||
-        !event.shiftKey ||
+        !event.altKey ||
         event.key !== "ArrowRight"
       )
         return;
@@ -1863,7 +1863,7 @@ export default function AppLayout({
         },
         {
           label: "Split Editor Right",
-          shortcut: "Ctrl+Shift+Right",
+          shortcut: "Ctrl+Alt+Right",
           disabled: !activeFile,
           action: splitActiveFileRight,
         },
@@ -2723,7 +2723,7 @@ export default function AppLayout({
                 <dd>Reopen recently closed tabs</dd>
                 <dt>Ctrl+Shift+ù</dt>
                 <dd>Toggle terminal</dd>
-                <dt>Ctrl+Shift+Right</dt>
+                <dt>Ctrl+Alt+Right</dt>
                 <dd>Split active file to the right</dd>
                 <dt>F2</dt>
                 <dd>Rename selected file</dd>

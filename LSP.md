@@ -1,5 +1,55 @@
 # Distributing Language Servers with ACE++
 
+## Algo LSP integration
+
+ACE++ resolves the existing Algo language server through Tauri `resource_dir()` at
+`toolchains/windows-x64/algo/algo-lsp.exe`. It starts the binary with no arguments;
+`algo-lsp` attaches its LSP implementation to stdin and stdout. Missing resources produce
+an error containing the resolved expected path.
+
+The Rust bridge frames JSON-RPC messages with `Content-Length`, forwards server protocol
+messages over `ace:lsp-response`, and sends stderr logs over `ace:lsp-log`. The existing
+frontend client sends initialize/initialized, document open/change/close, shutdown, and
+exit messages. It maps diagnostics to Monaco markers and exposes completion, hover,
+definition, references, and signature help. The language server advertises these
+capabilities and performs parsing, semantic analysis, and imported-module resolution.
+ACE++ sends absolute file URIs and workspace roots and does not implement its own importer.
+
+This bundled resolver targets Windows x64, matching the supplied executable. The other
+language server launch assumptions described below remain unchanged.
+
+## Automatic Algo framework runtime selection
+
+When ACE++ runs an `.algo` document, the Rust executor reads the saved source and uses the
+canonical Algo lexer and recovering parser. It uses AST imports when parsing succeeds; if
+later syntax errors prevent a usable AST, it reads only the leading top-level `Importer`
+declarations from the canonical lexer token stream. Library identity is the exact stem of
+an imported `.algoxh` filename, case-insensitively. Comments, string contents, and nested
+statements are not treated as imports.
+
+The runtime registry currently maps `A2D` to `a2d.exe`. Every other library, including
+Aserve and unknown declarations, uses `algo.exe`. Registry entries identify the canonical
+library, exact accepted aliases, executable resource name, and compatibility group. The
+selection algorithm allows multiple imports sharing one runtime and errors on distinct
+incompatible groups. To register a future runtime, add a registry entry with its exact
+library aliases, executable filename, and compatibility group; the executable must also
+be supplied in the existing toolchain resource directory.
+
+The source file's parent directory remains the working directory. The A2D runner resolves
+the entry file and its relative assets from that directory, while its embedded framework
+declaration and native implementation remain provided by the bundled A2D runner.
+ACE++ still passes the selected executable and source path through the existing terminal
+execution command builder, which quotes paths for the active terminal shell.
+
+For the Algo LSP, the installed server executable's directory is also included as a
+generic native declaration import root. The canonical `algo-interpreter/A2D/A2D.algoxh`
+file is packaged beside the Algo executables at `toolchains/windows-x64/algo/A2D.algoxh`.
+Native declaration imports remain opt-in: the loader reads declarations only when an Algo
+document imports them. The interpreter's `.algoxh` parser supplies types, constants,
+signatures, source spans, and documentation to semantic analysis and LSP indexing. Imported
+declaration files are loaded from disk during document analysis, so a subsequent analysis
+after edits sees updated declarations; there is no separate stale A2D symbol cache.
+
 ## Goal
 
 ACE++ should provide LSP features to users who download a release without requiring them to install Node.js, Go, Rust, LLVM, Java, or language servers globally. A normal Tauri build packages ACE++; it does not automatically package or install the external language-server processes.

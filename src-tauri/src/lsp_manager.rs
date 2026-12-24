@@ -59,6 +59,27 @@ fn resolve_bundled_clangd(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(clangd)
 }
 
+fn resolve_bundled_algo_lsp(app: &AppHandle) -> Result<PathBuf, String> {
+    let raw = app
+        .path()
+        .resource_dir()
+        .map_err(|error| format!("Could not locate ACE resources: {error}"))?;
+    let raw_text = raw.to_string_lossy();
+    let resource_dir = PathBuf::from(raw_text.strip_prefix(r"\\?\").unwrap_or(&raw_text));
+    let executable = resource_dir
+        .join("toolchains")
+        .join("windows-x64")
+        .join("algo")
+        .join("algo-lsp.exe");
+    if !executable.is_file() {
+        return Err(format!(
+            "ACE bundled Algo language server not found: {}",
+            executable.display()
+        ));
+    }
+    Ok(executable)
+}
+
 pub async fn start_lsp(
     app: AppHandle,
     state: &Arc<Mutex<LspManager>>,
@@ -168,6 +189,7 @@ fn server_command(
             command.arg("--background-index");
             command
         }
+        "algo" => Command::new(resolve_bundled_algo_lsp(app)?),
         "rust" => Command::new("rust-analyzer"),
         "go" => {
             let mut command = Command::new("gopls");
@@ -207,6 +229,7 @@ fn server_command(
     let server_name = match language_id {
         "python" => "Pyright",
         "c" | "cpp" => "clangd",
+        "algo" => "Algo language server",
         "rust" => "rust-analyzer",
         "go" => "gopls",
         "java" => "Eclipse JDT Language Server",

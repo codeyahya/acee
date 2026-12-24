@@ -47,7 +47,8 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "resources/toolchains/": "toolchains/"
+      "resources/toolchains/": "toolchains/",
+      "../../algo-interpreter/A2D/A2D.algoxh": "toolchains/windows-x64/algo/A2D.algoxh"
     }
   },
   "plugins": {

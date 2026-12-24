@@ -516,7 +516,44 @@ function registerLspProviders() {
     },
   };
 
-  const languages = ['python', 'c', 'cpp', 'rust', 'go', 'java', 'csharp', 'kotlin', 'ruby', 'swift'];
+  const referencesProvider: monaco.languages.ReferenceProvider = {
+    async provideReferences(model, position, context, token) {
+      const client = await getClientForLanguage(model.getLanguageId(), model.uri.fsPath);
+      if (!client) return [];
+      try {
+        const response = await client.request('textDocument/references', {
+          textDocument: { uri: getLspDocumentUri(model) },
+          position: { line: position.lineNumber - 1, character: position.column - 1 },
+          context: { includeDeclaration: context.includeDeclaration },
+        });
+        if (token.isCancellationRequested || !Array.isArray(response)) return [];
+        return response.flatMap((entry) => {
+          if (!isRecord(entry) || typeof entry.uri !== 'string') return [];
+          const range = asLspRange(entry.range);
+          return range ? [{ uri: monaco.Uri.parse(entry.uri), range }] : [];
+        });
+      } catch (error) { console.error('LSP references request failed', error); return []; }
+    },
+  };
+
+  const signatureHelpProvider: monaco.languages.SignatureHelpProvider = {
+    signatureHelpTriggerCharacters: ['(', ','],
+    async provideSignatureHelp(model, position, token) {
+      const client = await getClientForLanguage(model.getLanguageId(), model.uri.fsPath);
+      if (!client) return null;
+      try {
+        const response = await client.request('textDocument/signatureHelp', {
+          textDocument: { uri: getLspDocumentUri(model) },
+          position: { line: position.lineNumber - 1, character: position.column - 1 },
+          context: { triggerKind: 1 },
+        });
+        if (token.isCancellationRequested || !isRecord(response) || !Array.isArray(response.signatures)) return null;
+        return { value: { signatures: response.signatures, activeSignature: response.activeSignature, activeParameter: response.activeParameter }, dispose() {} } as unknown as monaco.languages.SignatureHelpResult;
+      } catch (error) { console.error('LSP signature help request failed', error); return null; }
+    },
+  };
+
+  const languages = ['algo', 'python', 'c', 'cpp', 'rust', 'go', 'java', 'csharp', 'kotlin', 'ruby', 'swift'];
   const registeredLanguages = new Set(monaco.languages.getLanguages().map(({ id }) => id));
   if (!registeredLanguages.has('algo')) monaco.languages.register({ id: 'algo', extensions: ['.algo'] });
   if (!registeredLanguages.has('algoxh')) monaco.languages.register({ id: 'algoxh', extensions: ['.algoxh'] });
@@ -544,6 +581,8 @@ function registerLspProviders() {
     monaco.languages.registerCompletionItemProvider(language, completionProvider);
     monaco.languages.registerHoverProvider(language, hoverProvider);
     monaco.languages.registerDefinitionProvider(language, definitionProvider);
+    monaco.languages.registerReferenceProvider(language, referencesProvider);
+    monaco.languages.registerSignatureHelpProvider(language, signatureHelpProvider);
   }
 }
 
