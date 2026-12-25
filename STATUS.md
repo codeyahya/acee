@@ -205,3 +205,6 @@ pm run build passes.
 ## In Progress (Codex Usage and Conversation UX)
 - [codex] Add authoritative App Server quota windows, a configurable warning threshold, and Home/Chats navigation with native thread search and management.
 - [codex] Release build and protocol smoke checks pass; end-to-end desktop interaction remains to be manually verified.
+
+## Completed (Codex)
+- Removed the external A2D.algoxh resource entry; the existing resources/toolchains mapping includes the local copy.

@@ -1,0 +1,578 @@
+library A2D
+type Vector2
+type Window
+type Color
+type Camera2D
+type Image
+type Texture
+type RenderTexture
+type Shader
+type PostProcessingEffect
+type PointLight
+type Occluder
+type Font
+type Sound
+type Music
+type SoundPlayback
+type MusicPlayback
+type PhysicsWorld
+type PhysicsBody
+type Collider
+type SpriteAnimation
+type ParticleSystem
+type Rectangle
+type GameState
+type GameScene
+type GameLevel
+type Entity
+type Tilemap
+const KeyA: int = 65
+const KeyB: int = 66
+const KeyC: int = 67
+const KeyD: int = 68
+const KeyE: int = 69
+const KeyF: int = 70
+const KeyG: int = 71
+const KeyH: int = 72
+const KeyI: int = 73
+const KeyJ: int = 74
+const KeyK: int = 75
+const KeyL: int = 76
+const KeyM: int = 77
+const KeyN: int = 78
+const KeyO: int = 79
+const KeyP: int = 80
+const KeyQ: int = 81
+const KeyR: int = 82
+const KeyS: int = 83
+const KeyT: int = 84
+const KeyU: int = 85
+const KeyV: int = 86
+const KeyW: int = 87
+const KeyX: int = 88
+const KeyY: int = 89
+const KeyZ: int = 90
+const Key0: int = 48
+const Key1: int = 49
+const Key2: int = 50
+const Key3: int = 51
+const Key4: int = 52
+const Key5: int = 53
+const Key6: int = 54
+const Key7: int = 55
+const Key8: int = 56
+const Key9: int = 57
+const KeySpace: int = 32
+const KeyEscape: int = 256
+const KeyEnter: int = 257
+const KeyTab: int = 258
+const KeyBackspace: int = 259
+const KeyLeft: int = 260
+const KeyRight: int = 261
+const KeyUp: int = 262
+const KeyDown: int = 263
+const KeyShift: int = 264
+const KeyControl: int = 265
+const KeyAlt: int = 266
+const KeyF1: int = 280
+const KeyF2: int = 281
+const KeyF3: int = 282
+const KeyF4: int = 283
+const KeyF5: int = 284
+const KeyF6: int = 285
+const KeyF7: int = 286
+const KeyF8: int = 287
+const KeyF9: int = 288
+const KeyF10: int = 289
+const KeyF11: int = 290
+const KeyF12: int = 291
+const KeyInsert: int = 292
+const KeyDelete: int = 293
+const KeyHome: int = 294
+const KeyEnd: int = 295
+const KeyPageUp: int = 296
+const KeyPageDown: int = 297
+const KeyCapsLock: int = 298
+const MouseLeft: int = 0
+const MouseRight: int = 1
+const MouseMiddle: int = 2
+const MouseBack: int = 3
+const MouseForward: int = 4
+const CursorDefault: int = 0
+const CursorPointer: int = 1
+const CursorText: int = 2
+const CursorCrosshair: int = 3
+const CursorGrab: int = 4
+const CursorResizeHorizontal: int = 5
+const CursorResizeVertical: int = 6
+const BlendAlpha: int = 0
+const BlendAdditive: int = 1
+const BlendOpaque: int = 2
+function CreateVector(x: float, y: float): Vector2
+function VectorLength(vector: Vector2): double
+function CreateWindow(title: string, width: int, height: int): Window
+function GetScreenWidth(): int
+function GetScreenHeight(): int
+function GetDrawableWidth(): int
+function GetDrawableHeight(): int
+function GetDpiScale(): float
+function CreateColor(r: int, g: int, b: int, a: int): Color
+procedure ClearBackground(color: Color)
+procedure DrawRectangle(x: float, y: float, width: float, height: float, color: Color)
+procedure DrawCircle(x: float, y: float, radius: float, color: Color)
+/// Draw a one logical pixel square.
+procedure DrawPixel(x: float, y: float, color: Color)
+procedure DrawPoint(x: float, y: float, color: Color)
+procedure DrawLine(x1: float, y1: float, x2: float, y2: float, color: Color)
+procedure DrawLineEx(start: Vector2, end: Vector2, thickness: float, color: Color)
+procedure DrawRectangleLines(x: float, y: float, width: float, height: float, color: Color)
+procedure DrawRectangleRounded(x: float, y: float, width: float, height: float, radius: float, color: Color)
+procedure DrawRectangleGradientV(x: float, y: float, width: float, height: float, top: Color, bottom: Color)
+procedure DrawRectangleGradientH(x: float, y: float, width: float, height: float, left: Color, right: Color)
+procedure DrawRectangleGradientEx(x: float, y: float, width: float, height: float, topLeft: Color, topRight: Color, bottomRight: Color, bottomLeft: Color)
+procedure DrawCircleLines(x: float, y: float, radius: float, color: Color)
+procedure DrawEllipse(x: float, y: float, radiusX: float, radiusY: float, color: Color)
+procedure DrawEllipseLines(x: float, y: float, radiusX: float, radiusY: float, color: Color)
+procedure DrawCircleGradient(x: float, y: float, radius: float, center: Color, edge: Color)
+procedure DrawTriangle(a: Vector2, b: Vector2, c: Vector2, color: Color)
+procedure DrawTriangleLines(a: Vector2, b: Vector2, c: Vector2, color: Color)
+/// Points use x,y;x,y;... coordinates. Polygons must be simple and non-self-intersecting.
+procedure DrawPolygon(points: string, color: Color)
+/// Points use x,y;x,y;... coordinates. The path stays open.
+procedure DrawPolyline(points: string, thickness: float, color: Color)
+procedure SetBlendMode(mode: int)
+procedure SetLineWidth(thickness: float)
+procedure BeginScissorMode(x: float, y: float, width: float, height: float)
+procedure EndScissorMode()
+procedure SetScissor(x: float, y: float, width: float, height: float)
+function Fade(color: Color, alpha: float): Color
+function ColorAlpha(color: Color, alpha: float): Color
+function ColorLerp(start: Color, end: Color, amount: float): Color
+function ColorTint(color: Color, tint: Color): Color
+function ColorBrightness(color: Color, amount: float): Color
+function ColorInvert(color: Color): Color
+/// Values use logical screen coordinates. Positive rotation is clockwise for the camera.
+function CreateCamera2D(target: Vector2, offset: Vector2, rotation: float, zoom: float): Camera2D
+/// Camera setters return the updated value; assign it back to retain the change.
+function SetCameraTarget(camera: Camera2D, target: Vector2): Camera2D
+function SetCameraOffset(camera: Camera2D, offset: Vector2): Camera2D
+function SetCameraRotation(camera: Camera2D, rotation: float): Camera2D
+function SetCameraZoom(camera: Camera2D, zoom: float): Camera2D
+/// Drawing between these calls is transformed to screen space. Scissors stay screen-space.
+procedure BeginCamera2D(camera: Camera2D)
+procedure EndCamera2D()
+function GetScreenToWorld(camera: Camera2D, position: Vector2): Vector2
+function GetWorldToScreen(camera: Camera2D, position: Vector2): Vector2
+function GetVectorX(vector: Vector2): float
+function GetVectorY(vector: Vector2): float
+function CreateRectangle(x: float, y: float, width: float, height: float): Rectangle
+function GetRectangleX(rectangle: Rectangle): float
+function GetRectangleY(rectangle: Rectangle): float
+function GetRectangleWidth(rectangle: Rectangle): float
+function GetRectangleHeight(rectangle: Rectangle): float
+const FilterNearest: int = 0
+const FilterLinear: int = 1
+const WrapClamp: int = 0
+const WrapRepeat: int = 1
+const WrapMirroredRepeat: int = 2
+function LoadImage(path: string): Image
+function CreateImage(width: int, height: int, color: Color): Image
+procedure UnloadImage(image: Image)
+procedure ResizeImage(image: Image, width: int, height: int)
+procedure CropImage(image: Image, x: int, y: int, width: int, height: int)
+procedure FlipImage(image: Image, horizontal: boolean, vertical: boolean)
+procedure RotateImage(image: Image, degrees: float)
+function GetImageWidth(image: Image): int
+function GetImageHeight(image: Image): int
+function GetImageColor(image: Image, x: int, y: int): Color
+procedure SetImageColor(image: Image, x: int, y: int, color: Color)
+function ExportImage(image: Image, path: string): boolean
+function LoadTexture(path: string): Texture
+function LoadTextureFromImage(image: Image): Texture
+procedure UnloadTexture(texture: Texture)
+procedure UpdateTexture(texture: Texture, image: Image)
+function GetTextureWidth(texture: Texture): int
+function GetTextureHeight(texture: Texture): int
+procedure SetTextureFilter(texture: Texture, filter: int)
+procedure SetTextureWrap(texture: Texture, wrap: int)
+/// Normal maps must match the base texture dimensions. RGB encodes tangent-space normal, flat is (128,128,255).
+procedure SetTextureNormalMap(texture: Texture, normalMap: Texture)
+procedure ClearTextureNormalMap(texture: Texture)
+procedure SetTextureLightingEnabled(texture: Texture, enabled: boolean)
+/// Emission is added after direct and ambient lighting and does not cast light onto other objects.
+procedure SetTextureEmission(texture: Texture, color: Color)
+/// Multiplier for scene ambient light; valid range is 0 through 4.
+procedure SetTextureAmbientFactor(texture: Texture, factor: float)
+/// Enables or disables shadow casting for texture occluders created from this texture.
+procedure SetTextureShadowCasting(texture: Texture, enabled: boolean)
+procedure DrawTexture(texture: Texture, x: float, y: float, tint: Color)
+procedure DrawTextureEx(texture: Texture, position: Vector2, rotation: float, scale: float, tint: Color)
+procedure DrawTextureRec(texture: Texture, source: Rectangle, position: Vector2, tint: Color)
+procedure DrawTexturePro(texture: Texture, source: Rectangle, destination: Rectangle, origin: Vector2, rotation: float, tint: Color)
+/// Render targets use top-left coordinates and transparent clear on first use each frame. Nested texture modes are rejected.
+function CreateRenderTexture(width: int, height: int): RenderTexture
+procedure DestroyRenderTexture(target: RenderTexture)
+procedure BeginTextureMode(target: RenderTexture)
+procedure EndTextureMode()
+procedure DrawRenderTexture(target: RenderTexture, position: Vector2, scale: float, tint: Color)
+function GetRenderTextureWidth(target: RenderTexture): int
+function GetRenderTextureHeight(target: RenderTexture): int
+function IsRenderTextureValid(target: RenderTexture): boolean
+/// WGSL file supplies an @fragment fn fs_main(input: A2DVertexOutput) -> @location(0) vec4<f32>.
+function LoadShader(path: string): Shader
+procedure UnloadShader(shader: Shader)
+function IsShaderValid(shader: Shader): boolean
+/// SetShader applies to later draws in the current frame; shader scopes restore the previous state.
+procedure SetShader(shader: Shader)
+procedure BeginShaderMode(shader: Shader)
+procedure EndShaderMode()
+/// Uniform slots are vec4 values indexed 0 through 15; float/vector writes update x or xy.
+procedure SetShaderFloat(shader: Shader, slot: int, value: float)
+procedure SetShaderVector(shader: Shader, slot: int, value: Vector2)
+procedure SetShaderColor(shader: Shader, slot: int, value: Color)
+/// Extra texture is exposed to WGSL as extra_texture and extra_sampler at group 1 bindings 1 and 2.
+procedure SetShaderTexture(shader: Shader, texture: Texture)
+procedure ClearShaderTexture(shader: Shader)
+/// Allocates post-processing configuration only. GPU targets are created on the first applied frame.
+procedure InitializePostProcessing()
+procedure ClosePostProcessing()
+procedure SetPostProcessingEnabled(enabled: boolean)
+function IsPostProcessingEnabled(): boolean
+/// Names: Grayscale, Invert, BrightnessContrast, ColorAdjust, Blur, or Vignette.
+function AddPostProcessingEffect(name: string): PostProcessingEffect
+procedure RemovePostProcessingEffect(effect: PostProcessingEffect)
+function IsPostProcessingEffectValid(effect: PostProcessingEffect): boolean
+procedure ClearPostProcessingEffects()
+/// Slots: BrightnessContrast 0 brightness [-1,1], 1 contrast [0,2]; ColorAdjust 0 saturation [0,2]; Blur 0 radius [0,8]; Vignette 0 strength and 1 radius [0,1].
+procedure SetPostProcessingParameter(effect: PostProcessingEffect, slot: int, value: float)
+/// Capture ordered world draws between BeginPostProcessing and ApplyPostProcessing; later draws remain unprocessed for UI/overlays.
+procedure BeginPostProcessing()
+procedure ApplyPostProcessing()
+/// Optional point lights and geometric/alpha-derived shadows. Light positions and radii use world units.
+procedure InitializeLighting()
+procedure CloseLighting()
+procedure SetLightingEnabled(enabled: boolean)
+function IsLightingEnabled(): boolean
+procedure SetAmbientLight(color: Color)
+function GetAmbientLight(): Color
+/// At most eight point lights may be active. Intensity range is 0..16 and radius is positive.
+function CreatePointLight(position: Vector2, color: Color, intensity: float, radius: float): PointLight
+procedure DestroyPointLight(light: PointLight)
+procedure SetLightPosition(light: PointLight, position: Vector2)
+procedure SetLightColor(light: PointLight, color: Color)
+procedure SetLightIntensity(light: PointLight, intensity: float)
+procedure SetLightRadius(light: PointLight, radius: float)
+procedure SetLightEnabled(light: PointLight, enabled: boolean)
+function IsLightEnabled(light: PointLight): boolean
+procedure SetLightAttenuation(light: PointLight, attenuation: float)
+procedure SetLightLayer(light: PointLight, layer: int)
+const LightingLit: int = 0
+const LightingUnlit: int = 1
+procedure SetLightingMode(mode: int)
+procedure SetObjectLighting(lit: boolean)
+procedure BeginUnlitMode()
+procedure EndLightingMode()
+/// Lighting layers are independent of physics: identifiers range from 0 through 15.
+procedure SetLightingLayer(layer: int)
+/// Rectangle and circle positions are world-space top-left and center respectively.
+function CreateRectangleOccluder(x: float, y: float, width: float, height: float): Occluder
+function CreateCircleOccluder(x: float, y: float, radius: float): Occluder
+/// Polygon points use `x,y;x,y;...` in local coordinates, with at least three non-self-crossing points.
+function CreatePolygonOccluder(points: string): Occluder
+procedure DestroyOccluder(occluder: Occluder)
+procedure SetOccluderPosition(occluder: Occluder, position: Vector2)
+procedure SetOccluderRotation(occluder: Occluder, rotation: float)
+procedure SetOccluderEnabled(occluder: Occluder, enabled: boolean)
+function IsOccluderEnabled(occluder: Occluder): boolean
+procedure SetOccluderLayer(occluder: Occluder, layer: int)
+/// Alpha threshold range is 0..255. Source textures are tracked and regenerated when updated.
+function CreateTextureOccluder(texture: Texture, position: Vector2, alphaThreshold: int): Occluder
+procedure SetTextureOccluderEnabled(occluder: Occluder, enabled: boolean)
+procedure SetTextureOccluderThreshold(occluder: Occluder, alphaThreshold: int)
+procedure RegenerateTextureOccluder(occluder: Occluder)
+/// Loads a TTF or OTF font. Relative paths use the entry .algo directory.
+function LoadFont(path: string): Font
+procedure UnloadFont(font: Font)
+procedure SetDefaultFont(font: Font)
+/// Initializes the audio output device. Audio remains disabled until this call or first playback.
+procedure InitializeAudio()
+/// Stops playback, invalidates audio handles, and releases the output device.
+procedure CloseAudio()
+function IsAudioReady(): boolean
+/// Loads supported WAV, OGG Vorbis, MP3, or FLAC sound data asynchronously.
+function LoadSound(path: string): Sound
+function IsSoundReady(sound: Sound): boolean
+procedure UnloadSound(sound: Sound)
+/// Starts an independent overlapping voice. Use SoundPlayback to control that voice.
+function PlaySound(sound: Sound): SoundPlayback
+procedure StopSound(playback: SoundPlayback)
+procedure PauseSound(playback: SoundPlayback)
+procedure ResumeSound(playback: SoundPlayback)
+procedure SetSoundVolume(playback: SoundPlayback, volume: float)
+procedure SetSoundPitch(playback: SoundPlayback, pitch: float)
+procedure SetSoundPan(playback: SoundPlayback, pan: float)
+function IsSoundPlaying(playback: SoundPlayback): boolean
+/// Loads music for streaming playback. WAV, OGG Vorbis, MP3, and FLAC are supported.
+function LoadMusic(path: string): Music
+function IsMusicReady(music: Music): boolean
+procedure UnloadMusic(music: Music)
+function PlayMusic(music: Music, looping: boolean): MusicPlayback
+procedure StopMusic(playback: MusicPlayback)
+procedure PauseMusic(playback: MusicPlayback)
+procedure ResumeMusic(playback: MusicPlayback)
+procedure SetMusicVolume(playback: MusicPlayback, volume: float)
+procedure SetMusicPitch(playback: MusicPlayback, pitch: float)
+function IsMusicPlaying(playback: MusicPlayback): boolean
+function GetMusicTimePlayed(playback: MusicPlayback): float
+function GetMusicTimeLength(playback: MusicPlayback): float
+procedure SetMasterVolume(volume: float)
+function GetMasterVolume(): float
+/// Body kind constants accepted by CreateBody.
+const PhysicsStatic: int = 0
+const PhysicsDynamic: int = 1
+const PhysicsKinematic: int = 2
+/// Creates a physics world with screen pixel dimensions converted using pixelsPerUnit. One unit is one metre.
+function CreatePhysicsWorld(pixelsPerUnit: float): PhysicsWorld
+procedure DestroyPhysicsWorld(world: PhysicsWorld)
+/// Gravity and body position/velocity use logical pixels and seconds; positive Y points down.
+procedure SetPhysicsGravity(world: PhysicsWorld, gravity: Vector2)
+function GetPhysicsGravity(world: PhysicsWorld): Vector2
+procedure SetPhysicsTimeStep(world: PhysicsWorld, seconds: float)
+/// Maximum fixed steps per rendered frame, clamped to a safe range.
+procedure SetPhysicsSubsteps(world: PhysicsWorld, count: int)
+procedure SetPhysicsEnabled(world: PhysicsWorld, enabled: boolean)
+function IsPhysicsEnabled(world: PhysicsWorld): boolean
+/// Body rotation is in degrees, positive clockwise on screen. Velocity is pixels per second.
+function CreateBody(world: PhysicsWorld, bodyType: int, position: Vector2): PhysicsBody
+procedure DestroyBody(body: PhysicsBody)
+procedure SetBodyPosition(body: PhysicsBody, position: Vector2)
+function GetBodyPosition(body: PhysicsBody): Vector2
+procedure SetBodyRotation(body: PhysicsBody, degrees: float)
+function GetBodyRotation(body: PhysicsBody): float
+procedure SetBodyVelocity(body: PhysicsBody, velocity: Vector2)
+function GetBodyVelocity(body: PhysicsBody): Vector2
+procedure SetBodyAngularVelocity(body: PhysicsBody, degreesPerSecond: float)
+function GetBodyAngularVelocity(body: PhysicsBody): float
+procedure ApplyForce(body: PhysicsBody, force: Vector2)
+procedure ApplyImpulse(body: PhysicsBody, impulse: Vector2)
+procedure ApplyTorque(body: PhysicsBody, torque: float)
+procedure ApplyAngularImpulse(body: PhysicsBody, impulse: float)
+procedure SetBodyMass(body: PhysicsBody, kilograms: float)
+function GetBodyMass(body: PhysicsBody): float
+procedure SetBodyGravityScale(body: PhysicsBody, scale: float)
+procedure SetBodyFixedRotation(body: PhysicsBody, fixed: boolean)
+procedure SetBodyEnabled(body: PhysicsBody, enabled: boolean)
+function IsBodyEnabled(body: PhysicsBody): boolean
+/// Circle radius and box dimensions are logical pixels. Multiple colliders may share a body.
+function CreateCircleCollider(body: PhysicsBody, radius: float): Collider
+function CreateBoxCollider(body: PhysicsBody, width: float, height: float): Collider
+function CreateCapsuleCollider(body: PhysicsBody, halfHeight: float, radius: float): Collider
+/// Convex hull of semicolon-separated x,y pixel coordinates.
+function CreatePolygonCollider(body: PhysicsBody, points: string): Collider
+procedure DestroyCollider(collider: Collider)
+procedure SetColliderSensor(collider: Collider, sensor: boolean)
+function IsColliderSensor(collider: Collider): boolean
+procedure SetColliderFriction(collider: Collider, friction: float)
+procedure SetColliderRestitution(collider: Collider, restitution: float)
+procedure SetColliderDensity(collider: Collider, density: float)
+procedure SetColliderOffset(collider: Collider, offset: Vector2)
+procedure SetColliderEnabled(collider: Collider, enabled: boolean)
+function IsColliding(world: PhysicsWorld, bodyA: PhysicsBody, bodyB: PhysicsBody): boolean
+/// Started=true reads start events; false reads end events. Indices are zero-based and frame-scoped.
+function GetCollisionCount(world: PhysicsWorld, started: boolean): int
+function GetCollisionBodyA(world: PhysicsWorld, started: boolean, index: int): PhysicsBody
+function GetCollisionBodyB(world: PhysicsWorld, started: boolean, index: int): PhysicsBody
+function GetCollisionPoint(world: PhysicsWorld, started: boolean, index: int): Vector2
+function GetCollisionNormal(world: PhysicsWorld, started: boolean, index: int): Vector2
+function GetCollisionImpulse(world: PhysicsWorld, started: boolean, index: int): float
+/// Ray direction is normalized internally. Query values and hit position use logical pixels.
+function Raycast(world: PhysicsWorld, origin: Vector2, direction: Vector2, maxDistance: float): boolean
+function GetRaycastBody(world: PhysicsWorld): PhysicsBody
+function GetRaycastCollider(world: PhysicsWorld): Collider
+function GetRaycastPosition(world: PhysicsWorld): Vector2
+function GetRaycastNormal(world: PhysicsWorld): Vector2
+function GetRaycastDistance(world: PhysicsWorld): float
+procedure SetPhysicsDebugDraw(enabled: boolean)
+/// Draws collider axis-aligned bounds through the existing renderer. Call inside a camera scope to transform the overlay.
+procedure DrawPhysicsDebug()
+/// Draws with the selected default font, or the platform sans-serif font.
+procedure DrawText(text: string, position: Vector2, fontSize: float, color: Color)
+/// Character and line spacing are extra logical pixels per glyph and line.
+procedure DrawTextEx(font: Font, text: string, position: Vector2, fontSize: float, characterSpacing: float, lineSpacing: float, color: Color)
+procedure DrawTextWrapped(font: Font, text: string, position: Vector2, fontSize: float, maxWidth: float, characterSpacing: float, lineSpacing: float, color: Color)
+function MeasureText(text: string, fontSize: float): Vector2
+function MeasureTextEx(font: Font, text: string, fontSize: float, characterSpacing: float, lineSpacing: float): Vector2
+/// After Update, A2D steps physics and advances animations and particles before Draw. The texture is retained by the animation.
+function CreateSpriteAnimation(texture: Texture, startColumn: int, startRow: int, frameWidth: int, frameHeight: int, frameCount: int, framesPerSecond: float, looping: boolean, reverse: boolean): SpriteAnimation
+procedure DestroySpriteAnimation(animation: SpriteAnimation)
+procedure PlayAnimation(animation: SpriteAnimation)
+procedure PauseAnimation(animation: SpriteAnimation)
+procedure ResumeAnimation(animation: SpriteAnimation)
+procedure StopAnimation(animation: SpriteAnimation)
+procedure RestartAnimation(animation: SpriteAnimation)
+procedure SetAnimationSpeed(animation: SpriteAnimation, framesPerSecond: float)
+procedure SetAnimationLooping(animation: SpriteAnimation, looping: boolean)
+/// Animation frame indices are zero-based and relative to the configured sequence.
+procedure SetAnimationFrame(animation: SpriteAnimation, frame: int)
+function GetAnimationFrame(animation: SpriteAnimation): int
+function IsAnimationPlaying(animation: SpriteAnimation): boolean
+function IsAnimationFinished(animation: SpriteAnimation): boolean
+/// Origin is measured from the destination rectangle's top-left; scale applies to the frame dimensions.
+procedure DrawAnimation(animation: SpriteAnimation, position: Vector2, scale: float, rotation: float, origin: Vector2, tint: Color)
+/// Particles use a seeded lightweight pool; maximum capacity is 50,000 per system.
+function CreateParticleSystem(maxCount: int, seed: int): ParticleSystem
+procedure DestroyParticleSystem(system: ParticleSystem)
+procedure SetParticleEmissionRate(system: ParticleSystem, particlesPerSecond: float)
+procedure SetParticleLifetime(system: ParticleSystem, minimumSeconds: float, maximumSeconds: float)
+procedure SetParticlePosition(system: ParticleSystem, position: Vector2, variation: Vector2)
+procedure SetParticleVelocity(system: ParticleSystem, velocity: Vector2, variation: Vector2)
+procedure SetParticleAcceleration(system: ParticleSystem, acceleration: Vector2)
+procedure SetParticleSize(system: ParticleSystem, startSize: float, endSize: float, variation: float)
+/// Color variation is a fractional range from 0 through 1 applied to all RGBA components.
+procedure SetParticleColor(system: ParticleSystem, startColor: Color, endColor: Color, variation: float)
+procedure SetParticleRotation(system: ParticleSystem, degrees: float, degreesPerSecond: float, variation: float)
+procedure SetParticleMaxCount(system: ParticleSystem, maxCount: int)
+procedure SetParticleTexture(system: ParticleSystem, texture: Texture)
+procedure ClearParticleTexture(system: ParticleSystem)
+/// Uses BlendAlpha, BlendAdditive, or BlendOpaque.
+procedure SetParticleBlendMode(system: ParticleSystem, mode: int)
+procedure EmitParticles(system: ParticleSystem, count: int)
+procedure StartParticleSystem(system: ParticleSystem)
+procedure StopParticleSystem(system: ParticleSystem)
+procedure PauseParticleSystem(system: ParticleSystem)
+procedure ResumeParticleSystem(system: ParticleSystem)
+procedure ClearParticleSystem(system: ParticleSystem)
+function IsParticleSystemActive(system: ParticleSystem): boolean
+function GetParticleCount(system: ParticleSystem): int
+/// Draw at the call site to preserve camera, scissor, blend and draw ordering.
+procedure DrawParticleSystem(system: ParticleSystem)
+procedure Run()
+function IsKeyDown(key: int): boolean
+function IsKeyPressed(key: int): boolean
+function IsKeyReleased(key: int): boolean
+function GetKeyPressed(): int
+function GetCharPressed(): int
+function IsMouseButtonDown(button: int): boolean
+function IsMouseButtonPressed(button: int): boolean
+function IsMouseButtonReleased(button: int): boolean
+function GetMousePosition(): Vector2
+function GetMouseX(): float
+function GetMouseY(): float
+procedure SetMousePosition(x: float, y: float)
+function GetMouseWheelMove(): float
+procedure SetMouseCursor(cursor: int)
+procedure ShowCursor()
+procedure HideCursor()
+function IsCursorHidden(): boolean
+function IsCursorOnScreen(): boolean
+
+/// Optional runtime coordinator. It uses the existing Run event loop; initialize it in Init().
+procedure InitializeGameRuntime()
+/// Exits active states, unloads the active scene, releases tracked scene textures, then invalidates game handles.
+procedure ShutdownGameRuntime()
+function IsGameRuntimeInitialized(): boolean
+/// Callback names are Algo procedures: enter/exit/draw take no parameters; update/fixedUpdate take deltaTime. Empty names disable a hook.
+function RegisterGameState(name: string, onEnter: string, onUpdate: string, onFixedUpdate: string, onDraw: string, onExit: string): GameState
+/// Push a modal state. Flags decide whether lower stack states continue rendering and updating.
+procedure PushGameState(state: GameState, renderUnderlying: boolean, updateUnderlying: boolean)
+procedure ReplaceGameState(state: GameState, renderUnderlying: boolean, updateUnderlying: boolean)
+procedure PopGameState()
+function GetCurrentGameState(): GameState
+/// Destroy an inactive state and release any textures explicitly tracked by it.
+procedure DestroyGameState(state: GameState)
+procedure PauseGameState(state: GameState)
+procedure ResumeGameState(state: GameState)
+procedure SetGameStateInputEnabled(state: GameState, enabled: boolean)
+function IsGameStateActive(state: GameState): boolean
+/// Only the top state may receive game input; use this before polling global input in overlays.
+function IsGameStateInputActive(state: GameState): boolean
+/// Scene callbacks: load/unload/draw take no parameters; update/fixedUpdate take deltaTime.
+function RegisterGameScene(name: string, onLoad: string, onUnload: string, onUpdate: string, onFixedUpdate: string, onDraw: string): GameScene
+procedure LoadGameScene(scene: GameScene)
+procedure UnloadGameScene(scene: GameScene)
+/// The scene must be inactive. Destroying it also invalidates levels that reference it.
+procedure DestroyGameScene(scene: GameScene)
+/// Loads the target successfully before unloading the current scene. Failed target loads leave the current scene active.
+procedure SwitchGameScene(scene: GameScene)
+function IsGameSceneActive(scene: GameScene): boolean
+function RegisterGameLevel(name: string, scene: GameScene): GameLevel
+procedure LoadGameLevel(level: GameLevel)
+procedure CompleteGameLevel(level: GameLevel)
+function IsGameLevelComplete(level: GameLevel): boolean
+function NextGameLevel(): boolean
+function PreviousGameLevel(): boolean
+function GetCurrentGameLevel(): GameLevel
+/// Entity update receives (entity, deltaTime); entity draw receives (entity). Entities are optional lightweight handles, not required for A2D objects.
+function CreateEntity(name: string, onUpdate: string, onDraw: string): Entity
+procedure DestroyEntity(entity: Entity)
+function IsEntityValid(entity: Entity): boolean
+function GetEntityName(entity: Entity): string
+procedure SetEntityTag(entity: Entity, tag: string)
+function GetEntityTag(entity: Entity): string
+function GetEntityCount(): int
+/// Index is zero-based; invalid indexes return an invalid Entity handle.
+function GetEntityAt(index: int): Entity
+procedure SetEntityParent(entity: Entity, parent: Entity)
+procedure ClearEntityParent(entity: Entity)
+procedure SetEntityPosition(entity: Entity, position: Vector2)
+procedure SetEntityRotation(entity: Entity, rotation: float)
+procedure SetEntityScale(entity: Entity, scale: Vector2)
+function GetEntityWorldPosition(entity: Entity): Vector2
+function GetEntityWorldRotation(entity: Entity): float
+function GetEntityWorldScale(entity: Entity): Vector2
+/// Explicit texture ownership: scene/entity release unloads the texture only after its final tracked owner is released.
+procedure TrackSceneTexture(scene: GameScene, texture: Texture, ownsLifetime: boolean)
+procedure TrackEntityTexture(entity: Entity, texture: Texture, ownsLifetime: boolean)
+procedure TrackGameStateTexture(state: GameState, texture: Texture, ownsLifetime: boolean)
+/// Game time scales gameplay callbacks, physics and built-in animation/particle advancement while the runtime is active.
+procedure PauseGame()
+procedure ResumeGame()
+function IsGamePaused(): boolean
+procedure SetGameTimeScale(scale: float)
+function GetGameTimeScale(): float
+function GetGameDeltaTime(): float
+function GetGameTime(): float
+/// Fixed update callbacks use this scheduler. Physics keeps its existing per-world fixed-step accumulator and is advanced only once per frame.
+procedure SetGameFixedTimeStep(step: float, maxUpdatesPerFrame: int)
+function GetGameInterpolationAlpha(): float
+
+/// M12 orthogonal tilemaps use integer cell coordinates and world-space logical pixels.
+/// CreateTilemap chunk dimensions define spatial indexing groups; maps remain optional.
+function CreateTilemap(name: string, columns: int, rows: int, tileWidth: int, tileHeight: int, origin: Vector2, chunkWidth: int, chunkHeight: int): Tilemap
+/// Loads finite orthogonal Tiled JSON; external JSON tilesets and their images resolve relative to the file containing each reference.
+function LoadTilemap(path: string): Tilemap
+/// Unloads map-owned textures and generated static collision bodies. Manually supplied textures remain caller-owned.
+procedure UnloadTilemap(map: Tilemap)
+/// Adds a validated uniform-grid tileset using a caller-owned Texture. Returns a zero-based tileset index.
+function AddTilemapTileset(map: Tilemap, name: string, texture: Texture, tileWidth: int, tileHeight: int, margin: int, spacing: int): int
+function CreateTileLayer(map: Tilemap, name: string): int
+/// A negative tileId clears the cell; otherwise tilesetIndex and tileId are zero-based.
+procedure SetMapTile(map: Tilemap, layerIndex: int, x: int, y: int, tilesetIndex: int, tileId: int)
+/// Returns the local tile ID, or -1 when the cell is empty.
+function GetMapTile(map: Tilemap, layerIndex: int, x: int, y: int): int
+/// Emits visible tiles in layer order into the regular A2D draw batches. Call in Draw().
+function DrawTilemap(map: Tilemap): int
+function GetTilemapDimensions(map: Tilemap): Vector2
+function TileToWorld(map: Tilemap, tileX: int, tileY: int): Vector2
+function WorldToTile(map: Tilemap, worldPosition: Vector2): Vector2
+procedure SetTileLayerVisible(map: Tilemap, layerIndex: int, visible: boolean)
+procedure SetTileLayerOpacity(map: Tilemap, layerIndex: int, opacity: float)
+procedure SetTileLayerOffset(map: Tilemap, layerIndex: int, offset: Vector2)
+/// Moves an existing tile/object layer within the ordered draw/data stack.
+procedure MoveTilemapLayer(map: Tilemap, fromIndex: int, toIndex: int)
+/// Tile properties supply navigation metadata; solid tiles are merged into horizontal static collision runs.
+procedure SetTileNavigation(map: Tilemap, tilesetIndex: int, tileId: int, walkable: boolean, movementCost: float)
+/// Returns [walkable as 1/0, movement cost]. Unconfigured tiles default to walkable at cost 1.
+function GetTileNavigation(map: Tilemap, tilesetIndex: int, tileId: int): Vector2
+procedure SetTileSolid(map: Tilemap, tilesetIndex: int, tileId: int, solid: boolean)
+function BuildTilemapCollision(map: Tilemap, world: PhysicsWorld): int
+function GetMapObjectCount(map: Tilemap, layerIndex: int): int
+function GetMapObjectName(map: Tilemap, layerIndex: int, objectIndex: int): string
+function GetMapObjectType(map: Tilemap, layerIndex: int, objectIndex: int): string
+function GetMapObjectPosition(map: Tilemap, layerIndex: int, objectIndex: int): Vector2
+function GetMapObjectSize(map: Tilemap, layerIndex: int, objectIndex: int): Vector2
+function GetMapObjectRotation(map: Tilemap, layerIndex: int, objectIndex: int): float
+/// Returns a string custom property; missing properties return an empty string and non-string values report a type error.
+function GetMapObjectStringProperty(map: Tilemap, layerIndex: int, objectIndex: int, propertyName: string): string
+/// Creates one M11 entity per object in the selected object layer, using object name/type and position.
+function CreateEntitiesFromMapObjects(map: Tilemap, layerIndex: int): int
